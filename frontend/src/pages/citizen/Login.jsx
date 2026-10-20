@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { api } from '../../api/client'
 import { useAuth } from '../../auth/AuthContext'
+import { homeFor } from '../../auth/redirect'
 import CitizenHeader from '../../components/CitizenHeader'
 import Field from '../../components/Field'
 import { fr } from '../../i18n/fr'
@@ -36,8 +37,7 @@ export default function Login() {
         return
       }
       signIn(session)
-      const home = user.role === 'citizen' ? '/mes-signalements' : '/mairie'
-      navigate(location.state?.from || home, { replace: true })
+      navigate(homeFor(user, location.state?.from), { replace: true })
     } catch (err) {
       setError(err.message)
       setPending(false)

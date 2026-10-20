@@ -115,4 +115,13 @@ export const api = {
   createReport: (formData) => apiFetch('/reports', { method: 'POST', body: formData }),
   myReports: () => apiFetch('/reports/mine'),
   report: (id) => apiFetch(`/reports/${id}`),
+
+  // Espace mairie
+  agentOptions: () => apiFetch('/agent/options'),
+  agentReports: (filters = {}) => {
+    const query = new URLSearchParams(Object.entries(filters).filter(([, value]) => value)).toString()
+    return apiFetch(`/agent/reports${query ? `?${query}` : ''}`)
+  },
+  agentReport: (id) => apiFetch(`/agent/reports/${id}`),
+  agentUpdate: (id, formData) => apiFetch(`/agent/reports/${id}`, { method: 'PATCH', body: formData }),
 }

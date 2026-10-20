@@ -175,6 +175,22 @@ class Report(models.Model):
         super().save(*args, **kwargs)
 
 
+def refresh_priorities(reports, now=None):
+    """
+    Recalcule la priorité de dossiers déjà chargés (elle monte avec l'âge du dossier)
+    et n'enregistre que ceux qui ont changé.
+    """
+    changed = []
+    for report in reports:
+        before = (report.priority_score, report.priority)
+        report.refresh_priority(now)
+        if (report.priority_score, report.priority) != before:
+            changed.append(report)
+    if changed:
+        Report.objects.bulk_update(changed, ["priority_score", "priority"])
+    return reports
+
+
 class Confirmation(models.Model):
     """« Je confirme » : un citoyen soutient un signalement existant (une fois par signalement)."""
 
@@ -196,6 +212,7 @@ class ReportEvent(models.Model):
         CREATED = "created", "Signalé"
         ASSIGNED = "assigned", "Affecté"
         STATUS_CHANGED = "status_changed", "Changement de statut"
+        CATEGORY_CHANGED = "category_changed", "Catégorie corrigée"
         COMMENT = "comment", "Commentaire"
         PROOF_ADDED = "proof_added", "Photo de preuve"
         REOPENED = "reopened", "Rouvert par le citoyen"

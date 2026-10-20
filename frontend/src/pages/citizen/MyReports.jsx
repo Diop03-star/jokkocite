@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { api } from '../../api/client'
 import { useAuth } from '../../auth/AuthContext'
+import { useLogout } from '../../auth/useLogout'
 import { StatusBadge } from '../../components/Badges'
 import ProgressSteps from '../../components/ProgressSteps'
 import { fr } from '../../i18n/fr'
@@ -36,6 +37,7 @@ function writeLastSeen(user) {
 
 export default function MyReports() {
   const { user } = useAuth()
+  const logout = useLogout()
   const location = useLocation()
   const navigate = useNavigate()
   const [reports, setReports] = useState(null)
@@ -142,6 +144,13 @@ export default function MyReports() {
         <Link to="/signaler" className="btn btn-primary btn-block">
           {t.newReport}
         </Link>
+        <button
+          type="button"
+          className="link-button"
+          onClick={logout}
+        >
+          {fr.nav.logout}
+        </button>
       </div>
     </div>
   )

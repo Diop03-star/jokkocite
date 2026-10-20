@@ -74,7 +74,7 @@ En mode démo (`DEMO_MODE=true`), aucun SMS n'est envoyé : le code de vérifica
 cd backend && .venv/Scripts/python manage.py test
 ```
 
-Les tests couvrent les règles métier critiques : calcul de priorité, unicité de la confirmation, refus de « Réglé » sans photo de preuve, réouverture, échéance, distances GPS, inscription et code SMS, permissions, photo obligatoire, zone de la commune, limite de 5 signalements par heure.
+Les tests couvrent les règles métier critiques : calcul de priorité, unicité de la confirmation, refus de « Réglé » sans photo de preuve, réouverture, échéance, distances GPS, inscription et code SMS, permissions par rôle, photo obligatoire, zone de la commune, limite de 5 signalements par heure, affectation, tri par priorité, filtres agent.
 
 ## API (préfixe `/api`)
 
@@ -90,6 +90,11 @@ Les tests couvrent les règles métier critiques : calcul de priorité, unicité
 | POST | `/reports` | Nouveau signalement (multipart, photo obligatoire, 5/heure max) |
 | GET | `/reports/mine?status=…` | Mes signalements |
 | GET | `/reports/{id}` | Dossier + historique (auteur ou mairie) |
+| GET | `/agent/options` | Services, agents, catégories, statuts (mairie) |
+| GET | `/agent/reports` | Liste triée par priorité ; filtres `status`, `category`, `service`, `period` (jours), `overdue`, `q` |
+| GET | `/agent/reports/{id}` | Détail complet : téléphone du citoyen, raisons de la priorité, historique |
+| PATCH | `/agent/reports/{id}` | Catégorie, affectation, statut, commentaire, `proof_photo` — tout ou rien |
+| POST | `/agent/reports/{id}/events` | Commentaire et/ou photo de preuve |
 
 ## Variables d'environnement (backend)
 
@@ -111,7 +116,7 @@ Voir [backend/.env.example](backend/.env.example) : `DEBUG`, `SECRET_KEY`, `DATA
 
 - [x] **Phase 1** : modèles, règles de priorité testées, seed, squelette React (thème, navigation, rôles)
 - [x] **Phase 2** : inscription + SMS démo, connexion JWT, création de signalement (photo compressée, GPS ou quartier, repère), mes signalements, dossier avec historique
-- [ ] Phase 3 : interface agent (liste, détail, affectation, statut, preuve, historique)
+- [x] **Phase 3** : interface agent (liste triée par priorité, filtres, détail, suggestion expliquée, affectation, statut, commentaire, photo de preuve, historique) + avant / après côté citoyen
 - [ ] Phase 4 : carte publique, « Je confirme », avant / après, carte agent + zones
 - [ ] Phase 5 : tableau de bord, suggestion IA, seed de démo complet
 - [ ] Déploiement Render + Vercel + Cloudinary

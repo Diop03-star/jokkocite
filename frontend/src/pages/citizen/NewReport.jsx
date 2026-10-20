@@ -6,11 +6,9 @@ import { useAuth } from '../../auth/AuthContext'
 import Field from '../../components/Field'
 import { fr } from '../../i18n/fr'
 import { isInBbox, nearestNeighborhood } from '../../utils/geo'
+import { compressPhoto } from '../../utils/photo'
 
 const t = fr.newReport
-
-// Compression avant envoi : une photo de téléphone (3-5 Mo) passe à ~300 Ko.
-const COMPRESSION = { maxSizeMB: 0.4, maxWidthOrHeight: 1600, useWebWorker: true, fileType: 'image/jpeg' }
 
 export default function NewReport() {
   const { user } = useAuth()
@@ -75,10 +73,7 @@ export default function NewReport() {
     setCompressing(true)
     setErrors((current) => ({ ...current, photo: undefined }))
     try {
-      const { default: imageCompression } = await import('browser-image-compression')
-      const blob = await imageCompression(original, COMPRESSION)
-      const file = new File([blob], 'signalement.jpg', { type: 'image/jpeg' })
-      setPhoto({ file, url: URL.createObjectURL(file), sizeKb: Math.round(file.size / 1024) })
+      setPhoto(await compressPhoto(original, 'signalement.jpg'))
     } catch {
       setErrors((current) => ({ ...current, photo: "Impossible de lire cette photo. Essayez-en une autre." }))
     } finally {

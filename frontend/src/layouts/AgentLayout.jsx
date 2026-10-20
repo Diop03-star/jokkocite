@@ -1,11 +1,12 @@
-import { NavLink, Outlet, useNavigate } from 'react-router-dom'
+import { NavLink, Outlet } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
+import { useLogout } from '../auth/useLogout'
 import { fr } from '../i18n/fr'
 
 /** Mise en page bureau pour les agents et l'administrateur. */
 export default function AgentLayout() {
-  const { user, signOut } = useAuth()
-  const navigate = useNavigate()
+  const { user } = useAuth()
+  const logout = useLogout()
 
   return (
     <div className="agent-shell">
@@ -24,10 +25,7 @@ export default function AgentLayout() {
         <button
           type="button"
           className="btn btn-soft"
-          onClick={() => {
-            signOut()
-            navigate('/')
-          }}
+          onClick={logout}
         >
           {fr.nav.logout}
         </button>

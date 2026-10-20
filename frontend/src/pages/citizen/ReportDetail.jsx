@@ -43,11 +43,27 @@ export default function ReportDetail() {
             {[report.category.short_label, report.neighborhood, report.landmark].filter(Boolean).join(' · ')}
           </p>
           <ProgressSteps status={report.status} />
-          <img
-            src={report.photo}
-            alt="Photo envoyée avec le signalement"
-            style={{ width: '100%', borderRadius: 'var(--radius)', maxHeight: 320, objectFit: 'cover' }}
-          />
+          {report.proof_photo ? (
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+              {[
+                ['Avant', report.photo, 'Photo envoyée avec le signalement'],
+                ['Après', report.proof_photo, "Photo de preuve de l'intervention"],
+              ].map(([label, src, alt]) => (
+                <figure key={label} style={{ margin: 0 }}>
+                  <img src={src} alt={alt} style={{ width: '100%', aspectRatio: '1', objectFit: 'cover', borderRadius: 'var(--radius-sm)' }} />
+                  <figcaption className="field-label" style={{ marginTop: 4 }}>
+                    {label}
+                  </figcaption>
+                </figure>
+              ))}
+            </div>
+          ) : (
+            <img
+              src={report.photo}
+              alt="Photo envoyée avec le signalement"
+              style={{ width: '100%', borderRadius: 'var(--radius)', maxHeight: 320, objectFit: 'cover' }}
+            />
+          )}
           <p style={{ margin: 0 }}>{report.description}</p>
 
           <section className="card" aria-labelledby="history-title">

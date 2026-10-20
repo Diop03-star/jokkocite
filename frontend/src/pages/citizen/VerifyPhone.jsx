@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { api } from '../../api/client'
 import { useAuth } from '../../auth/AuthContext'
+import { homeFor } from '../../auth/redirect'
 import CitizenHeader from '../../components/CitizenHeader'
 import Field from '../../components/Field'
 import { fr } from '../../i18n/fr'
@@ -27,7 +28,7 @@ export default function VerifyPhone() {
     try {
       const session = await api.verifyPhone({ phone: state.phone, code })
       signIn(session)
-      navigate(state.from || '/signaler', { replace: true })
+      navigate(session.user.role === 'citizen' ? state.from || '/signaler' : homeFor(session.user), { replace: true })
     } catch (err) {
       setError(err.message)
       setPending(false)
