@@ -1,0 +1,41 @@
+# Blueprint Render : crée l'API Django et la base PostgreSQL en une fois.
+# Render → New → Blueprint → choisir le dépôt jokkocite.
+
+services:
+  - type: web
+    name: jokkocite-api
+    runtime: python
+    plan: free
+    region: frankfurt
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt && python manage.py collectstatic --noinput
+    # Migrations + données initiales (idempotentes) à chaque démarrage, puis le serveur.
+    startCommand: python manage.py migrate --noinput && python manage.py seed && gunicorn config.wsgi:application --bind 0.0.0.0:$PORT --workers 2 --timeout 60
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.13.7
+      - key: DEBUG
+        value: "false"
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        fromDatabase:
+          name: jokkocite-db
+          property: connectionString
+      - key: DEMO_MODE
+        value: "true"
+      # Valeurs demandées lors de la création du Blueprint :
+      - key: DEMO_PASSWORD # mot de passe des comptes de démo (agents, admin)
+        sync: false
+      - key: CORS_ALLOWED_ORIGINS # adresse du site Vercel, ex. https://jokkocite.vercel.app
+        sync: false
+      - key: CLOUDINARY_URL # cloudinary://API_KEY:API_SECRET@CLOUD_NAME (laisser vide au début)
+        sync: false
+
+databases:
+  - name: jokkocite-db
+    plan: free
+    region: frankfurt
+    databaseName: jokkocite
+    user: jokkocite

@@ -1,0 +1,51 @@
+"""
+Stockage des photos sur Cloudinary (activé quand CLOUDINARY_URL est défini).
+
+Le disque de Render est effacé à chaque déploiement : les photos doivent vivre ailleurs.
+Le nom enregistré en base reste lisible, ex. « jokkocite/reports/2026/10/<uuid>.jpg ».
+"""
+
+import os
+from pathlib import PurePosixPath
+
+import cloudinary
+import cloudinary.uploader
+from django.core.files.storage import Storage
+from django.utils.deconstruct import deconstructible
+
+
+@deconstructible
+class CloudinaryMediaStorage(Storage):
+    def __init__(self, folder=None):
+        self.folder = (folder if folder is not None else os.getenv("CLOUDINARY_FOLDER", "jokkocite")).strip("/")
+
+    def _public_id(self, name):
+        """« reports/…/abc.jpg » → « jokkocite/reports/…/abc » (Cloudinary gère l'extension à part)."""
+        path = str(PurePosixPath(name).with_suffix(""))
+        if self.folder and not path.startswith(f"{self.folder}/"):
+            path = f"{self.folder}/{path}"
+        return path
+
+    def _save(self, name, content):
+        file = getattr(content, "file", content)
+        file.seek(0)
+        result = cloudinary.uploader.upload(
+            file,
+            public_id=self._public_id(name),
+            resource_type="image",
+            overwrite=False,
+        )
+        return f"{result['public_id']}.{result['format']}"
+
+    def url(self, name):
+        path = PurePosixPath(name)
+        return cloudinary.CloudinaryImage(str(path.with_suffix(""))).build_url(
+            secure=True, format=path.suffix.lstrip(".") or None
+        )
+
+    def exists(self, name):
+        # Les noms contiennent un identifiant aléatoire : pas de collision possible.
+        return False
+
+    def delete(self, name):
+        cloudinary.uploader.destroy(self._public_id(name), resource_type="image")
