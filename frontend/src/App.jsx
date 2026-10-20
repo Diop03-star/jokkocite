@@ -12,6 +12,7 @@ import NewReport from './pages/citizen/NewReport'
 import PublicMap from './pages/citizen/PublicMap'
 import Register from './pages/citizen/Register'
 import ReportDetail from './pages/citizen/ReportDetail'
+import VerifyPhone from './pages/citizen/VerifyPhone'
 
 export default function App() {
   return (
@@ -23,8 +24,9 @@ export default function App() {
             <Route index element={<PublicMap />} />
             <Route path="connexion" element={<Login />} />
             <Route path="inscription" element={<Register />} />
-            <Route path="signalements/:id" element={<ReportDetail />} />
+            <Route path="verification" element={<VerifyPhone />} />
             <Route element={<ProtectedRoute />}>
+              <Route path="signalements/:id" element={<ReportDetail />} />
               <Route path="signaler" element={<NewReport />} />
               <Route path="mes-signalements" element={<MyReports />} />
             </Route>

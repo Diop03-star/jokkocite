@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import ApiStatus from '../../components/ApiStatus'
+import CitizenHeader from '../../components/CitizenHeader'
 import { fr } from '../../i18n/fr'
 
 const FILTERS = ['all', 'proprete', 'eclairage', 'voie']
@@ -10,7 +11,8 @@ export default function PublicMap() {
   const [filter, setFilter] = useState('all')
 
   return (
-    <>
+    <div style={{ flex: 1, display: 'flex', flexDirection: 'column', background: 'var(--surface)' }}>
+      <CitizenHeader />
       <div className="chips" style={{ padding: '0 20px 16px' }} role="group" aria-label="Filtrer par catégorie">
         {FILTERS.map((key) => (
           <button
@@ -50,6 +52,6 @@ export default function PublicMap() {
           <ApiStatus />
         </div>
       </footer>
-    </>
+    </div>
   )
 }

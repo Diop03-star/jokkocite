@@ -67,3 +67,20 @@ class User(AbstractBaseUser, PermissionsMixin):
     def is_municipal(self):
         """Agent ou administrateur : accès à l'espace mairie."""
         return self.role in (self.Role.AGENT, self.Role.ADMIN)
+
+
+class PhoneVerification(models.Model):
+    """Code SMS envoyé pour vérifier un numéro (stocké haché, valable 10 minutes)."""
+
+    MAX_ATTEMPTS = 5
+
+    phone = models.CharField(max_length=20, db_index=True)
+    code_hash = models.CharField(max_length=128)
+    attempts = models.PositiveSmallIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+    expires_at = models.DateTimeField()
+    used = models.BooleanField(default=False)
+
+    class Meta:
+        verbose_name = "vérification de téléphone"
+        ordering = ["-created_at"]

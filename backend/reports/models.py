@@ -1,6 +1,8 @@
 """Signalements, confirmations citoyennes et historique des dossiers."""
 
+import uuid
 from datetime import timedelta
+from pathlib import Path
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
@@ -10,12 +12,18 @@ from django.utils import timezone
 from .services.priority import PRIORITY_LABELS, compute_priority
 
 
+def _random_name(folder, filename):
+    """Nom aléatoire : les adresses des photos ne se devinent pas."""
+    extension = Path(filename).suffix.lower() or ".jpg"
+    return f"{folder}/{timezone.now():%Y/%m}/{uuid.uuid4().hex}{extension}"
+
+
 def report_photo_path(instance, filename):
-    return f"reports/{timezone.now():%Y/%m}/{filename}"
+    return _random_name("reports", filename)
 
 
 def proof_photo_path(instance, filename):
-    return f"proofs/{timezone.now():%Y/%m}/{filename}"
+    return _random_name("proofs", filename)
 
 
 class Report(models.Model):

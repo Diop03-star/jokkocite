@@ -1,15 +1,35 @@
 from django.conf import settings
 from django.conf.urls.static import static
 from django.contrib import admin
-from django.urls import path
+from django.urls import include, path
+from rest_framework.routers import SimpleRouter
+from rest_framework_simplejwt.views import TokenRefreshView
 
-from reports.views import health
+from accounts import views as accounts
+from communes.views import app_config
+from reports.views import ReportViewSet, health
 
 admin.site.site_header = "JokkoCité — administration"
 
+router = SimpleRouter(trailing_slash=False)
+router.register("reports", ReportViewSet, basename="report")
+
+api = [
+    path("health", health, name="health"),
+    path("config", app_config, name="config"),
+    # Authentification
+    path("auth/register", accounts.register, name="register"),
+    path("auth/verify-phone", accounts.verify_phone, name="verify-phone"),
+    path("auth/resend-code", accounts.resend_code, name="resend-code"),
+    path("auth/login", accounts.LoginView.as_view(), name="login"),
+    path("auth/refresh", TokenRefreshView.as_view(), name="refresh"),
+    path("me", accounts.me, name="me"),
+    path("", include(router.urls)),
+]
+
 urlpatterns = [
     path("admin/", admin.site.urls),
-    path("api/health", health, name="health"),
+    path("api/", include(api)),
 ]
 
 if settings.DEBUG:

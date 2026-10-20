@@ -19,10 +19,13 @@ export function PublicStatusBadge({ status }) {
   )
 }
 
-/** Badge pour l'agent et « Mes signalements » : 4 statuts. */
-export function StatusBadge({ status }) {
+/**
+ * Badge à 4 statuts.
+ * labels : fr.status (agent, par défaut) ou fr.citizenStatus (« Reçu », « ✓ Réglé »…).
+ */
+export function StatusBadge({ status, labels = fr.status }) {
   const { className } = PUBLIC_STATUS[toPublicStatus(status)]
-  return <span className={`badge ${className}`}>{fr.status[status]}</span>
+  return <span className={`badge ${className}`}>{labels[status]}</span>
 }
 
 const PRIORITY_CLASS = { high: 'badge-pending', medium: 'badge-progress', low: 'badge-resolved' }

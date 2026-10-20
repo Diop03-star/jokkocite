@@ -1,45 +1,21 @@
-// Contexte d'authentification.
-// Phase 1 : squelette seulement (utilisateur gardé dans le navigateur).
-// Phase 2 : branchement sur /api/auth/login et les jetons JWT.
+// Contexte d'authentification : expose l'utilisateur connecté à toute l'application.
+// Les jetons sont gérés par api/client.js (renouvellement automatique).
 
-import { createContext, useCallback, useContext, useMemo, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { getSession, onSessionChange, setSession } from '../api/client'
 
-const STORAGE_KEY = 'jokkocite.auth'
 const AuthContext = createContext(null)
 
-function readStored() {
-  try {
-    return JSON.parse(localStorage.getItem(STORAGE_KEY)) || null
-  } catch {
-    return null
-  }
-}
-
 export function AuthProvider({ children }) {
-  const [auth, setAuth] = useState(readStored)
+  const [session, setLocalSession] = useState(getSession)
 
-  const signIn = useCallback((value) => {
-    setAuth(value)
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(value))
-    } catch {
-      /* stockage indisponible : la session reste en mémoire */
-    }
-  }, [])
+  useEffect(() => onSessionChange(setLocalSession), [])
 
-  const signOut = useCallback(() => {
-    setAuth(null)
-    try {
-      localStorage.removeItem(STORAGE_KEY)
-    } catch {
-      /* rien à faire */
-    }
-  }, [])
+  /** À appeler avec la réponse de /auth/login ou /auth/verify-phone. */
+  const signIn = useCallback(({ access, refresh, user }) => setSession({ access, refresh, user }), [])
+  const signOut = useCallback(() => setSession(null), [])
 
-  const value = useMemo(
-    () => ({ user: auth?.user ?? null, token: auth?.access ?? null, signIn, signOut }),
-    [auth, signIn, signOut],
-  )
+  const value = useMemo(() => ({ user: session?.user ?? null, signIn, signOut }), [session, signIn, signOut])
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }
 

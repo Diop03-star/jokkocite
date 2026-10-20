@@ -2,22 +2,79 @@
 // En local, VITE_API_URL est vide : Vite redirige /api vers Django (voir vite.config.js).
 
 const API_URL = (import.meta.env.VITE_API_URL || '') + '/api'
+const STORAGE_KEY = 'jokkocite.session'
 
-export async function apiFetch(path, { method = 'GET', body, token, headers = {} } = {}) {
+// --- Session (jetons + profil), gardée dans le navigateur -----------------
+
+let session = readSession()
+const listeners = new Set()
+
+function readSession() {
+  try {
+    return JSON.parse(localStorage.getItem(STORAGE_KEY)) || null
+  } catch {
+    return null
+  }
+}
+
+export function getSession() {
+  return session
+}
+
+export function setSession(value) {
+  session = value
+  try {
+    if (value) localStorage.setItem(STORAGE_KEY, JSON.stringify(value))
+    else localStorage.removeItem(STORAGE_KEY)
+  } catch {
+    /* stockage indisponible : la session reste en mémoire */
+  }
+  listeners.forEach((listener) => listener(session))
+}
+
+export function onSessionChange(listener) {
+  listeners.add(listener)
+  return () => listeners.delete(listener)
+}
+
+// --- Requêtes ---------------------------------------------------------------
+
+async function rawFetch(path, { method = 'GET', body, access } = {}) {
   const isForm = body instanceof FormData
   const response = await fetch(API_URL + path, {
     method,
     headers: {
       ...(isForm || !body ? {} : { 'Content-Type': 'application/json' }),
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...headers,
+      ...(access ? { Authorization: `Bearer ${access}` } : {}),
     },
     body: isForm ? body : body ? JSON.stringify(body) : undefined,
   })
-
   const data = response.status === 204 ? null : await response.json().catch(() => null)
+  return { response, data }
+}
+
+async function refreshAccess() {
+  if (!session?.refresh) return false
+  const { response, data } = await rawFetch('/auth/refresh', { method: 'POST', body: { refresh: session.refresh } })
+  if (!response.ok) return false
+  setSession({ ...session, access: data.access })
+  return true
+}
+
+export async function apiFetch(path, options = {}) {
+  let { response, data } = await rawFetch(path, { ...options, access: session?.access })
+
+  // Jeton expiré : on le renouvelle une fois, puis on réessaie.
+  if (response.status === 401 && session?.refresh) {
+    if (await refreshAccess()) {
+      ;({ response, data } = await rawFetch(path, { ...options, access: session.access }))
+    } else {
+      setSession(null)
+    }
+  }
+
   if (!response.ok) {
-    const error = new Error(data?.detail || `Erreur ${response.status}`)
+    const error = new Error(errorMessage(data, response.status))
     error.status = response.status
     error.data = data
     throw error
@@ -25,6 +82,37 @@ export async function apiFetch(path, { method = 'GET', body, token, headers = {}
   return data
 }
 
+/** Transforme une erreur Django REST Framework en phrase lisible. */
+function errorMessage(data, status) {
+  if (status === 429) return 'Trop de tentatives. Réessayez un peu plus tard.'
+  if (!data) return status >= 500 ? 'Le serveur rencontre un problème. Réessayez.' : `Erreur ${status}`
+  if (typeof data.detail === 'string') return data.detail
+  const first = Object.values(data).flat()[0]
+  return typeof first === 'string' ? first : `Erreur ${status}`
+}
+
+/** Erreurs par champ, pour les afficher sous chaque champ du formulaire. */
+export function fieldErrors(error) {
+  const result = {}
+  if (error?.data && typeof error.data === 'object') {
+    for (const [field, messages] of Object.entries(error.data)) {
+      result[field] = Array.isArray(messages) ? messages[0] : String(messages)
+    }
+  }
+  return result
+}
+
 export const api = {
   health: () => apiFetch('/health'),
+  config: () => apiFetch('/config'),
+
+  register: (body) => apiFetch('/auth/register', { method: 'POST', body }),
+  verifyPhone: (body) => apiFetch('/auth/verify-phone', { method: 'POST', body }),
+  resendCode: (phone) => apiFetch('/auth/resend-code', { method: 'POST', body: { phone } }),
+  login: (body) => apiFetch('/auth/login', { method: 'POST', body }),
+  me: () => apiFetch('/me'),
+
+  createReport: (formData) => apiFetch('/reports', { method: 'POST', body: formData }),
+  myReports: () => apiFetch('/reports/mine'),
+  report: (id) => apiFetch(`/reports/${id}`),
 }

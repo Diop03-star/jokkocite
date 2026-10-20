@@ -24,7 +24,7 @@ def env_list(name, default=""):
     return [item.strip() for item in os.getenv(name, default).split(",") if item.strip()]
 
 
-SECRET_KEY = os.getenv("SECRET_KEY", "dev-insecure-change-me")
+SECRET_KEY = os.getenv("SECRET_KEY") or "dev-insecure-key-only-for-local-development-0123456789"
 DEBUG = env_bool("DEBUG", True)
 ALLOWED_HOSTS = env_list("ALLOWED_HOSTS", "localhost,127.0.0.1")
 
@@ -116,7 +116,9 @@ REST_FRAMEWORK = {
     "DEFAULT_FILTER_BACKENDS": ["django_filters.rest_framework.DjangoFilterBackend"],
     "DEFAULT_THROTTLE_RATES": {
         # 5 signalements par heure et par utilisateur (règle anti-spam)
-        "reports_create": "5/hour",
+        "reports_create": os.getenv("REPORTS_RATE", "5/hour"),
+        # Inscription / connexion / code SMS, par adresse IP (large : une salle de démo partage le même wifi)
+        "auth": os.getenv("AUTH_RATE", "60/hour"),
     },
 }
 

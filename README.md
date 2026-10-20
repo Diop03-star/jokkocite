@@ -64,7 +64,9 @@ Mot de passe commun : la valeur de `DEMO_PASSWORD` dans `.env` (`jokko2026` par 
 | Agent (éclairage) | 770000003 | Fatou Sarr |
 | Citoyens | 770000011 à 770000013 | Awa Diop, Ibrahima Fall, Mariama Ba |
 
-En local, l'écran « Me connecter » propose aussi des boutons « Entrer comme citoyen / agent » (mode développement, absents de la version déployée) en attendant la vraie connexion (phase 2).
+En local, l'écran « Me connecter » propose des boutons qui remplissent un compte de démo (absents de la version déployée).
+
+En mode démo (`DEMO_MODE=true`), aucun SMS n'est envoyé : le code de vérification est toujours **123456**.
 
 ## Tests
 
@@ -72,7 +74,22 @@ En local, l'écran « Me connecter » propose aussi des boutons « Entrer comme 
 cd backend && .venv/Scripts/python manage.py test
 ```
 
-Les tests couvrent les règles métier critiques : calcul de priorité, unicité de la confirmation, refus de « Réglé » sans photo de preuve, réouverture, calcul de l'échéance, distances GPS.
+Les tests couvrent les règles métier critiques : calcul de priorité, unicité de la confirmation, refus de « Réglé » sans photo de preuve, réouverture, échéance, distances GPS, inscription et code SMS, permissions, photo obligatoire, zone de la commune, limite de 5 signalements par heure.
+
+## API (préfixe `/api`)
+
+| Méthode | Adresse | Rôle |
+|---|---|---|
+| GET | `/health` | L'API répond-elle ? |
+| GET | `/config` | Catégories, quartiers, zone de la commune (public) |
+| POST | `/auth/register` | Inscription (nom, téléphone, mot de passe) → envoie le code SMS |
+| POST | `/auth/verify-phone` | Vérifie le code → renvoie les jetons JWT |
+| POST | `/auth/resend-code` | Renvoie un code |
+| POST | `/auth/login`, `/auth/refresh` | Connexion, renouvellement du jeton |
+| GET | `/me` | Profil connecté |
+| POST | `/reports` | Nouveau signalement (multipart, photo obligatoire, 5/heure max) |
+| GET | `/reports/mine?status=…` | Mes signalements |
+| GET | `/reports/{id}` | Dossier + historique (auteur ou mairie) |
 
 ## Variables d'environnement (backend)
 
@@ -85,13 +102,15 @@ Voir [backend/.env.example](backend/.env.example) : `DEBUG`, `SECRET_KEY`, `DATA
 - `backend/reports/` : signalements, confirmations, historique
   - `services/priority.py` : calcul de priorité lisible et expliqué
   - `services/geo.py` : distances, zone de la commune, quartier le plus proche
+  - `services/suggest.py` : catégorie suggérée et titre automatique (mots-clés ; IA plus tard)
+- `backend/accounts/sms.py` : envoi et vérification des codes SMS (mode démo)
 - `frontend/src/i18n/fr.js` : tous les textes de l'interface (prêt pour le wolof)
 - `frontend/src/styles/theme.css` : identité visuelle
 
 ## Avancement
 
 - [x] **Phase 1** : modèles, règles de priorité testées, seed, squelette React (thème, navigation, rôles)
-- [ ] Phase 2 : inscription + SMS démo, création de signalement avec photo, mes signalements
+- [x] **Phase 2** : inscription + SMS démo, connexion JWT, création de signalement (photo compressée, GPS ou quartier, repère), mes signalements, dossier avec historique
 - [ ] Phase 3 : interface agent (liste, détail, affectation, statut, preuve, historique)
 - [ ] Phase 4 : carte publique, « Je confirme », avant / après, carte agent + zones
 - [ ] Phase 5 : tableau de bord, suggestion IA, seed de démo complet

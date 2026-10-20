@@ -170,9 +170,22 @@ a {
   flex-direction: column;
   gap: 6px;
 }
-.field label {
+.field label,
+.field-label {
   font-weight: 700;
-  font-size: 0.9rem;
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--text-muted);
+}
+.field-error {
+  color: var(--pending-text);
+  font-size: 0.85rem;
+  margin: 0;
+}
+.input[aria-invalid='true'],
+.textarea[aria-invalid='true'] {
+  border-color: var(--pending);
 }
 .input,
 .select,
@@ -207,7 +220,7 @@ a {
   max-width: 480px;
   min-height: 100dvh;
   margin: 0 auto;
-  background: var(--surface);
+  background: var(--bg);
   display: flex;
   flex-direction: column;
 }
@@ -289,6 +302,173 @@ a {
   .agent-main {
     padding: 16px;
   }
+}
+
+/* --- Pages citoyen --- */
+.page {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 24px 20px 20px;
+}
+.page-title {
+  font-size: 1.9rem;
+  line-height: 1.15;
+}
+.page-bottom {
+  margin-top: auto;
+  display: grid;
+  gap: 12px;
+  padding-top: 12px;
+}
+.link-button {
+  background: none;
+  border: none;
+  padding: 0;
+  min-height: 44px;
+  font: inherit;
+  font-weight: 700;
+  color: var(--brand);
+  cursor: pointer;
+  text-decoration: none;
+}
+.info-box {
+  background: var(--brand-soft);
+  border-radius: var(--radius-sm);
+  padding: 14px 18px;
+  margin: 0;
+}
+.alert {
+  border-radius: var(--radius-sm);
+  padding: 12px 16px;
+  margin: 0;
+  font-weight: 700;
+}
+.alert-error {
+  background: var(--pending-bg);
+  color: var(--pending-text);
+}
+.alert-success {
+  background: var(--resolved-bg);
+  color: var(--resolved-text);
+}
+
+/* Choix de catégorie */
+.choice {
+  width: 100%;
+  min-height: 56px;
+  padding: 14px 20px;
+  border: 2px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-weight: 700;
+  font-size: 1rem;
+  text-align: left;
+  cursor: pointer;
+}
+.choice[aria-pressed='true'] {
+  border-color: var(--brand);
+  background: var(--brand-soft);
+  color: var(--brand);
+}
+
+/* Bloc position */
+.position-box {
+  position: relative;
+  min-height: 110px;
+  border-radius: var(--radius-sm);
+  background: var(--map-bg);
+  display: flex;
+  align-items: flex-end;
+  padding: 12px 16px;
+}
+.position-pin {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 30px;
+  height: 30px;
+  margin: -24px 0 0 -15px;
+  border-radius: 50%;
+  background: var(--pending);
+  border: 3px solid #fff;
+  box-shadow: var(--shadow);
+}
+
+/* Bouton photo */
+.photo-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 64px;
+  border: 2px dashed var(--brand);
+  border-radius: var(--radius-sm);
+  color: var(--brand);
+  font-weight: 800;
+  cursor: pointer;
+  background: var(--surface);
+}
+.photo-preview {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: var(--surface);
+  border-radius: var(--radius-sm);
+  padding: 10px;
+}
+.photo-preview img {
+  width: 84px;
+  height: 84px;
+  object-fit: cover;
+  border-radius: 10px;
+}
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* Barre de progression en 4 étapes */
+.progress {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+.progress span {
+  height: 8px;
+  border-radius: 999px;
+  background: #cbd5cf;
+}
+.progress span.done {
+  background: var(--brand);
+}
+.progress span.current {
+  background: var(--progress);
+}
+
+/* Carte de signalement (Mes signalements) */
+.report-card {
+  display: grid;
+  gap: 10px;
+  border: 2px solid transparent;
+}
+.report-card.updated {
+  border-color: var(--progress);
+}
+.report-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+.report-card h2 {
+  font-size: 1.2rem;
 }
 
 /* --- Écran « à construire » --- */
