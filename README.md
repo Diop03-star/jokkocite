@@ -127,4 +127,4 @@ Voir [backend/.env.example](backend/.env.example) : `DEBUG`, `SECRET_KEY`, `DATA
 - [x] **Phase 3** : interface agent (liste triée par priorité, filtres, détail, suggestion expliquée, affectation, statut, commentaire, photo de preuve, historique) + avant / après côté citoyen
 - [x] **Phase 4** : carte publique OpenStreetMap, « Je confirme », suggestion anti-doublon, mini-carte avec pastille déplaçable, Avant / Après avec « c'est réglé » / « Toujours là », carte agent avec zones et affectation groupée
 - [ ] Phase 5 : tableau de bord, suggestion IA, seed de démo complet
-- [x] Déploiement Render + Vercel (Cloudinary à brancher)
+- [x] Déploiement Render + Vercel + Cloudinary (photos), vérifié en ligne le 21 oct.
