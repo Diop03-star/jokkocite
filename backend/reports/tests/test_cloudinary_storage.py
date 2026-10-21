@@ -28,3 +28,24 @@ class CloudinaryStorageTests(SimpleTestCase):
     def test_delete(self, destroy):
         self.storage.delete("jokkocite/reports/2026/10/abc.jpg")
         destroy.assert_called_once_with("jokkocite/reports/2026/10/abc", resource_type="image")
+
+
+class CleanCloudinaryUrlTests(SimpleTestCase):
+    def test_common_paste_mistakes_are_fixed(self):
+        from config.settings import clean_cloudinary_url
+
+        expected = "cloudinary://123:abc@demo"
+        for raw in [
+            "cloudinary://123:abc@demo",
+            "CLOUDINARY_URL=cloudinary://123:abc@demo",
+            '"cloudinary://123:abc@demo"',
+            "  cloudinary://123:abc@demo \n",
+            "CLOUDINARY_URL='cloudinary://123:abc@demo'",
+        ]:
+            self.assertEqual(clean_cloudinary_url(raw), expected, raw)
+
+    def test_empty(self):
+        from config.settings import clean_cloudinary_url
+
+        self.assertEqual(clean_cloudinary_url(None), "")
+        self.assertEqual(clean_cloudinary_url("   "), "")

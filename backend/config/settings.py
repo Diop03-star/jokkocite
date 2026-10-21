@@ -113,8 +113,29 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"
 
+def clean_cloudinary_url(raw):
+    """
+    Tolère les erreurs de copier-coller les plus courantes dans Render :
+    « CLOUDINARY_URL=cloudinary://… », guillemets, espaces ou retour à la ligne.
+    """
+    value = (raw or "").strip().strip("\"'").strip()
+    if value.upper().startswith("CLOUDINARY_URL="):
+        value = value.split("=", 1)[1].strip().strip("\"'").strip()
+    return value
+
+
 # Photos : Cloudinary si CLOUDINARY_URL est défini, sinon le disque local.
-USE_CLOUDINARY = bool(os.getenv("CLOUDINARY_URL"))
+CLOUDINARY_URL = clean_cloudinary_url(os.getenv("CLOUDINARY_URL"))
+USE_CLOUDINARY = bool(CLOUDINARY_URL)
+if USE_CLOUDINARY:
+    if not CLOUDINARY_URL.startswith("cloudinary://"):
+        # Mieux vaut un déploiement refusé (Render garde l'ancienne version) qu'un site en erreur 500.
+        raise RuntimeError(
+            "CLOUDINARY_URL invalide : la valeur doit commencer par « cloudinary:// » "
+            "(copiez la « API environment variable » du tableau de bord Cloudinary)."
+        )
+    # Le SDK Cloudinary lit cette variable : on lui donne la version nettoyée.
+    os.environ["CLOUDINARY_URL"] = CLOUDINARY_URL
 STORAGES = {
     "default": {
         "BACKEND": "config.cloudinary_storage.CloudinaryMediaStorage"
