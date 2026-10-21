@@ -4,7 +4,7 @@ from rest_framework import serializers
 
 from communes.models import Category, Neighborhood
 
-from .models import Report, ReportEvent
+from .models import Confirmation, Report, ReportEvent
 from .services.geo import is_in_bbox, nearest_neighborhood
 from .services.suggest import generate_title, suggest_category_key
 
@@ -107,9 +107,55 @@ class ReportListSerializer(serializers.ModelSerializer):
         ]
 
 
+def confirmed_ids_for(request, reports):
+    """Identifiants des signalements que le visiteur connecté a déjà confirmés."""
+    user = getattr(request, "user", None)
+    if not user or not user.is_authenticated:
+        return set()
+    return set(Confirmation.objects.filter(user=user, report__in=reports).values_list("report_id", flat=True))
+
+
+class PublicReportSerializer(serializers.ModelSerializer):
+    """Carte publique : aucune donnée personnelle (ni nom, ni téléphone)."""
+
+    category = CategorySerializer(read_only=True)
+    neighborhood = serializers.CharField(source="neighborhood.name", default=None, read_only=True)
+    confirmed_by_me = serializers.SerializerMethodField()
+    is_mine = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Report
+        fields = [
+            "id",
+            "title",
+            "category",
+            "neighborhood",
+            "status",
+            "latitude",
+            "longitude",
+            "confirmations_count",
+            "confirmed_by_me",
+            "is_mine",
+            "created_at",
+        ]
+
+    def get_confirmed_by_me(self, report):
+        return report.pk in self.context.get("confirmed_ids", set())
+
+    def get_is_mine(self, report):
+        user = getattr(self.context.get("request"), "user", None)
+        return bool(user and user.is_authenticated and report.reporter_id == user.id)
+
+
 class ReportDetailSerializer(ReportListSerializer):
+    """Dossier (page Avant / Après), visible par tous : aucune donnée personnelle."""
+
     events = ReportEventSerializer(many=True, read_only=True)
     proof_photo = serializers.SerializerMethodField()
+    agent_note = serializers.SerializerMethodField()
+    is_mine = serializers.SerializerMethodField()
+    confirmed_by_me = serializers.SerializerMethodField()
+    citizen_confirmed_resolution = serializers.SerializerMethodField()
 
     class Meta(ReportListSerializer.Meta):
         fields = ReportListSerializer.Meta.fields + [
@@ -118,7 +164,41 @@ class ReportDetailSerializer(ReportListSerializer):
             "longitude",
             "events",
             "proof_photo",
+            "agent_note",
+            "is_mine",
+            "confirmed_by_me",
+            "citizen_confirmed_resolution",
         ]
+
+    def _user(self):
+        user = getattr(self.context.get("request"), "user", None)
+        return user if user and user.is_authenticated else None
+
+    def get_agent_note(self, report):
+        """Dernier commentaire de la mairie (« Note de l'agent »)."""
+        note = next(
+            (e for e in reversed(report.events.all()) if e.comment and e.actor and e.actor.is_municipal
+             and e.type in (ReportEvent.Type.COMMENT, ReportEvent.Type.PROOF_ADDED, ReportEvent.Type.STATUS_CHANGED)),
+            None,
+        )
+        return note.comment if note else None
+
+    def get_is_mine(self, report):
+        user = self._user()
+        return bool(user and report.reporter_id == user.id)
+
+    def get_confirmed_by_me(self, report):
+        user = self._user()
+        return bool(user and report.confirmations.filter(user=user).exists())
+
+    def get_citizen_confirmed_resolution(self, report):
+        """Vrai si l'auteur a confirmé la résolution depuis le dernier passage à « Réglé »."""
+        for event in reversed(report.events.all()):
+            if event.type == ReportEvent.Type.CITIZEN_CONFIRMED_RESOLVED:
+                return True
+            if event.type in (ReportEvent.Type.REOPENED, ReportEvent.Type.STATUS_CHANGED):
+                return False
+        return False
 
     def get_proof_photo(self, report):
         """Photo « après » : la dernière preuve ajoutée par la mairie."""

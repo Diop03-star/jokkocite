@@ -153,6 +153,46 @@ class Report(models.Model):
             comment=comment,
         )
 
+    def _add_to_confirmations(self, delta):
+        """+1 / −1 calculé par la base : correct même si deux personnes confirment en même temps."""
+        Report.objects.filter(pk=self.pk).update(confirmations_count=models.F("confirmations_count") + delta)
+        self.refresh_from_db(fields=["confirmations_count"])
+        self.refresh_priority()
+        self.save(update_fields=["priority_score", "priority", "updated_at"])
+
+    def confirm(self, user):
+        """
+        « Je confirme » : un citoyen soutient ce signalement au lieu d'en créer un doublon.
+        Refusé pour l'auteur et pour un dossier déjà réglé. Renvoie False si déjà confirmé.
+        """
+        if user.pk == self.reporter_id:
+            raise ValidationError("Vous êtes l'auteur de ce signalement.")
+        if self.status == self.Status.RESOLVED:
+            raise ValidationError("Ce problème est déjà réglé.")
+        _, created = Confirmation.objects.get_or_create(report=self, user=user)
+        if created:
+            self._add_to_confirmations(+1)
+        return created
+
+    def unconfirm(self, user):
+        deleted, _ = Confirmation.objects.filter(report=self, user=user).delete()
+        if deleted:
+            self._add_to_confirmations(-1)
+        return bool(deleted)
+
+    def citizen_feedback(self, user, resolved):
+        """
+        Réponse de l'auteur sur un dossier réglé :
+        « Confirmer : c'est réglé » (trace) ou « Toujours là » (réouverture).
+        """
+        if user.pk != self.reporter_id:
+            raise ValidationError("Seul l'auteur du signalement peut donner cet avis.")
+        if self.status != self.Status.RESOLVED:
+            raise ValidationError("Ce dossier n'est pas encore réglé.")
+        if not resolved:
+            return self.reopen(actor=user)
+        return self.events.create(actor=user, type=ReportEvent.Type.CITIZEN_CONFIRMED_RESOLVED)
+
     def reopen(self, actor):
         """Contestation citoyenne « Toujours là » : retour à « En cours »."""
         old_status = self.status

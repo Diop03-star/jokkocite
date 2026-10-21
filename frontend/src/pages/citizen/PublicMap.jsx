@@ -1,56 +1,111 @@
-import { useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import ApiStatus from '../../components/ApiStatus'
+import { api } from '../../api/client'
+import { useAuth } from '../../auth/AuthContext'
+import { PublicStatusBadge } from '../../components/Badges'
 import CitizenHeader from '../../components/CitizenHeader'
+import ConfirmButton from '../../components/ConfirmButton'
+import BaseMap from '../../components/map/BaseMap'
+import Legend from '../../components/map/Legend'
+import StatusMarker from '../../components/map/StatusMarker'
 import { fr } from '../../i18n/fr'
+import { formatRelativeDate } from '../../utils/format'
 
 const FILTERS = ['all', 'proprete', 'eclairage', 'voie']
 
-/** Carte publique (écran d'accueil). La vraie carte Leaflet arrive en phase 4. */
+/** Carte publique : tous les signalements, sans aucune donnée personnelle. */
 export default function PublicMap() {
+  const { user } = useAuth()
   const [filter, setFilter] = useState('all')
+  const [reports, setReports] = useState(null)
+  const [error, setError] = useState(null)
+  const [selectedId, setSelectedId] = useState(null)
+
+  useEffect(() => {
+    // Chargé une fois (connecté ou non, pour savoir ce que j'ai déjà confirmé) ; le filtre est appliqué localement.
+    api.publicReports().then(setReports).catch(setError)
+  }, [user?.id])
+
+  const visible = useMemo(
+    () => (reports || []).filter((r) => filter === 'all' || r.category.key === filter),
+    [reports, filter],
+  )
+  const points = useMemo(() => (reports || []).map((r) => [r.latitude, r.longitude]), [reports])
+  const selected = visible.find((r) => r.id === selectedId) ?? null
+
+  function updateReport(updated) {
+    setReports((list) => list.map((r) => (r.id === updated.id ? { ...r, ...updated } : r)))
+  }
 
   return (
-    <div style={{ flex: 1, display: 'flex', flexDirection: 'column', background: 'var(--surface)' }}>
+    <div style={{ flex: 1, display: 'flex', flexDirection: 'column', background: 'var(--surface)', minHeight: '100dvh' }}>
       <CitizenHeader />
       <div className="chips" style={{ padding: '0 20px 16px' }} role="group" aria-label="Filtrer par catégorie">
         {FILTERS.map((key) => (
-          <button
-            key={key}
-            type="button"
-            className="chip"
-            aria-pressed={filter === key}
-            onClick={() => setFilter(key)}
-          >
+          <button key={key} type="button" className="chip" aria-pressed={filter === key} onClick={() => setFilter(key)}>
             {fr.categories[key]}
           </button>
         ))}
       </div>
 
-      <section
-        aria-label="Carte des signalements"
-        style={{ flex: 1, minHeight: 360, background: 'var(--map-bg)', position: 'relative' }}
-      >
-        <div
-          className="card"
-          style={{ position: 'absolute', top: 16, left: 16, padding: '8px 14px', display: 'flex', gap: 12 }}
-        >
-          <span style={{ color: 'var(--pending-text)', fontWeight: 700 }}>! {fr.publicStatus.pending}</span>
-          <span style={{ color: 'var(--progress-text)', fontWeight: 700 }}>… {fr.publicStatus.progress}</span>
-          <span style={{ color: 'var(--resolved-text)', fontWeight: 700 }}>✓ {fr.publicStatus.resolved}</span>
+      <section className="map-wrap" aria-label="Carte des signalements">
+        <BaseMap points={points}>
+          {visible.map((report) => (
+            <StatusMarker
+              key={report.id}
+              report={report}
+              selected={report.id === selectedId}
+              onSelect={(r) => setSelectedId(r.id)}
+            />
+          ))}
+        </BaseMap>
+
+        {!selected && <Legend />}
+
+        <div className="map-sheet" aria-live="polite">
+          {error && (
+            <p className="alert alert-error" role="alert">
+              {error.message}
+            </p>
+          )}
+          {!reports && !error && <p className="card muted" style={{ margin: 0 }}>{fr.map.loading}</p>}
+          {reports && visible.length === 0 && <p className="card muted" style={{ margin: 0 }}>{fr.map.empty}</p>}
+
+          {selected && (
+            <article className="card" style={{ display: 'grid', gap: 8 }} aria-label={selected.title}>
+              <div className="report-card-head">
+                <span className="eyebrow">{selected.category.short_label}</span>
+                <PublicStatusBadge status={selected.status} />
+              </div>
+              <h2 style={{ fontSize: '1.25rem' }}>{selected.title}</h2>
+              <p className="muted" style={{ margin: 0 }}>
+                {[selected.neighborhood, fr.map.reportedAgo(formatRelativeDate(selected.created_at))].filter(Boolean).join(' · ')}
+              </p>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginTop: 4 }}>
+                {selected.is_mine ? (
+                  <span className="btn btn-soft" style={{ cursor: 'default' }}>
+                    {fr.map.yourReport}
+                  </span>
+                ) : selected.status === 'resolved' ? (
+                  <button type="button" className="btn btn-soft" onClick={() => setSelectedId(null)}>
+                    {fr.map.close}
+                  </button>
+                ) : (
+                  <ConfirmButton report={selected} onChange={updateReport} />
+                )}
+                <Link to={`/signalements/${selected.id}`} className="btn btn-soft">
+                  {fr.map.seeReport}
+                </Link>
+              </div>
+            </article>
+          )}
         </div>
-        <p className="muted" style={{ position: 'absolute', inset: 'auto 0 24px', textAlign: 'center' }}>
-          Carte OpenStreetMap : phase 4
-        </p>
       </section>
 
       <footer className="citizen-footer">
         <Link to="/signaler" className="btn btn-primary btn-block">
           {fr.nav.report}
         </Link>
-        <div style={{ marginTop: 10, textAlign: 'center' }}>
-          <ApiStatus />
-        </div>
       </footer>
     </div>
   )

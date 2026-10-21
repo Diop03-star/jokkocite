@@ -1,12 +1,31 @@
-from rest_framework import mixins, viewsets
+from django.core.exceptions import ValidationError as DjangoValidationError
+from django.shortcuts import get_object_or_404
+from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action, api_view, permission_classes
+from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.throttling import UserRateThrottle
 
 from .models import Report
 from .permissions import IsPhoneVerified, IsReporterOrMunicipal
-from .serializers import ReportCreateSerializer, ReportDetailSerializer, ReportListSerializer
+from .serializers import (
+    PublicReportSerializer,
+    ReportCreateSerializer,
+    ReportDetailSerializer,
+    ReportListSerializer,
+    confirmed_ids_for,
+)
+from .services.geo import haversine_m
+from .services.zones import ZONE_RADIUS_M
+
+# Statut public (carte) → statuts internes
+PUBLIC_STATUSES = {
+    "pending": [Report.Status.NEW, Report.Status.ASSIGNED],
+    "progress": [Report.Status.IN_PROGRESS],
+    "resolved": [Report.Status.RESOLVED],
+}
+MAX_MAP_REPORTS = 500
 
 
 @api_view(["GET"])
@@ -27,14 +46,19 @@ class ReportViewSet(mixins.CreateModelMixin, mixins.RetrieveModelMixin, viewsets
     POST /reports           créer un signalement (photo obligatoire)
     GET  /reports/mine      mes signalements (?status=…)
     GET  /reports/{id}      détail + historique (auteur ou mairie)
+    GET  /reports/nearby    signalements proches non réglés (anti-doublon) ?lat&lng&category
+    POST/DELETE /reports/{id}/confirm   « Je confirme » / retirer ma confirmation
+    POST /reports/{id}/feedback         {"resolved": true|false} : « c'est réglé » / « Toujours là »
     """
 
     lookup_value_regex = r"\d+"
     queryset = Report.objects.select_related("category", "neighborhood").prefetch_related("events__actor")
 
     def get_permissions(self):
-        if self.action == "create":
+        if self.action in ("create", "confirm", "feedback"):
             return [IsPhoneVerified()]
+        if self.action == "nearby":
+            return [AllowAny()]
         return [IsAuthenticated(), IsReporterOrMunicipal()]
 
     def get_throttles(self):
@@ -60,3 +84,87 @@ class ReportViewSet(mixins.CreateModelMixin, mixins.RetrieveModelMixin, viewsets
         if status:
             reports = reports.filter(status__in=status.split(","))
         return Response(self.get_serializer(reports, many=True).data)
+
+    @action(detail=False)
+    def nearby(self, request):
+        """Avant de créer un doublon : y a-t-il déjà un signalement proche de même catégorie ?"""
+        try:
+            lat = float(request.query_params["lat"])
+            lng = float(request.query_params["lng"])
+        except (KeyError, ValueError):
+            raise ValidationError({"lat": "Paramètres lat et lng requis."})
+        delta = 0.002  # ≈ 220 m : préfiltre rapide en base, puis distance exacte
+        candidates = Report.objects.select_related("category", "neighborhood").filter(
+            latitude__range=(lat - delta, lat + delta), longitude__range=(lng - delta, lng + delta)
+        ).exclude(status=Report.Status.RESOLVED)
+        if request.query_params.get("category"):
+            candidates = candidates.filter(category__key=request.query_params["category"])
+        if request.user.is_authenticated:
+            candidates = candidates.exclude(reporter=request.user)
+        close = sorted(
+            (r for r in candidates if haversine_m(lat, lng, r.latitude, r.longitude) <= ZONE_RADIUS_M),
+            key=lambda r: haversine_m(lat, lng, r.latitude, r.longitude),
+        )[:5]
+        context = {**self.get_serializer_context(), "confirmed_ids": confirmed_ids_for(request, close)}
+        return Response(PublicReportSerializer(close, many=True, context=context).data)
+
+    @action(detail=True, methods=["post", "delete"])
+    def confirm(self, request, pk=None):
+        report = get_object_or_404(Report, pk=pk)
+        try:
+            if request.method == "POST":
+                report.confirm(request.user)
+            else:
+                report.unconfirm(request.user)
+        except DjangoValidationError as error:
+            raise ValidationError({"detail": error.messages[0]})
+        return Response(
+            {
+                "id": report.pk,
+                "confirmations_count": report.confirmations_count,
+                "confirmed_by_me": request.method == "POST",
+            }
+        )
+
+    @action(detail=True, methods=["post"])
+    def feedback(self, request, pk=None):
+        report = get_object_or_404(Report, pk=pk)
+        resolved = request.data.get("resolved")
+        if not isinstance(resolved, bool):
+            raise ValidationError({"resolved": "Valeur attendue : true ou false."})
+        try:
+            report.citizen_feedback(request.user, resolved)
+        except DjangoValidationError as error:
+            raise ValidationError({"detail": error.messages[0]})
+        report = self.get_queryset().get(pk=report.pk)
+        return Response(ReportDetailSerializer(report, context=self.get_serializer_context()).data)
+
+
+class PublicReportViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.GenericViewSet):
+    """
+    GET /public/reports       carte publique (?category=proprete&status=pending|progress|resolved)
+    GET /public/reports/{id}  dossier public (page Avant / Après)
+    Aucune donnée personnelle n'est exposée.
+    """
+
+    permission_classes = [AllowAny]
+    lookup_value_regex = r"\d+"
+
+    def get_queryset(self):
+        queryset = Report.objects.select_related("category", "neighborhood", "assigned_service")
+        if self.action == "retrieve":
+            return queryset.prefetch_related("events__actor")
+        params = self.request.query_params
+        if params.get("category"):
+            queryset = queryset.filter(category__key=params["category"])
+        if params.get("status") in PUBLIC_STATUSES:
+            queryset = queryset.filter(status__in=PUBLIC_STATUSES[params["status"]])
+        return queryset.order_by("-created_at")[:MAX_MAP_REPORTS]
+
+    def get_serializer_class(self):
+        return ReportDetailSerializer if self.action == "retrieve" else PublicReportSerializer
+
+    def list(self, request):
+        reports = list(self.get_queryset())
+        context = {**self.get_serializer_context(), "confirmed_ids": confirmed_ids_for(request, reports)}
+        return Response(PublicReportSerializer(reports, many=True, context=context).data)

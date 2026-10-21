@@ -103,6 +103,12 @@ export function fieldErrors(error) {
   return result
 }
 
+/** { status: 'new', q: '' } → « ?status=new » (les valeurs vides sont ignorées) */
+function toQuery(filters) {
+  const query = new URLSearchParams(Object.entries(filters).filter(([, value]) => value)).toString()
+  return query ? `?${query}` : ''
+}
+
 export const api = {
   health: () => apiFetch('/health'),
   config: () => apiFetch('/config'),
@@ -116,13 +122,25 @@ export const api = {
   createReport: (formData) => apiFetch('/reports', { method: 'POST', body: formData }),
   myReports: () => apiFetch('/reports/mine'),
   report: (id) => apiFetch(`/reports/${id}`),
+  nearby: ({ lat, lng, category }) =>
+    apiFetch(`/reports/nearby?${new URLSearchParams({ lat, lng, category })}`),
+  confirm: (id) => apiFetch(`/reports/${id}/confirm`, { method: 'POST' }),
+  unconfirm: (id) => apiFetch(`/reports/${id}/confirm`, { method: 'DELETE' }),
+  feedback: (id, resolved) => apiFetch(`/reports/${id}/feedback`, { method: 'POST', body: { resolved } }),
+
+  // Carte publique (sans compte)
+  publicReports: (filters = {}) => apiFetch(`/public/reports${toQuery(filters)}`),
+  publicReport: (id) => apiFetch(`/public/reports/${id}`),
 
   // Espace mairie
   agentOptions: () => apiFetch('/agent/options'),
-  agentReports: (filters = {}) => {
-    const query = new URLSearchParams(Object.entries(filters).filter(([, value]) => value)).toString()
-    return apiFetch(`/agent/reports${query ? `?${query}` : ''}`)
-  },
+  agentReports: (filters = {}) => apiFetch(`/agent/reports${toQuery(filters)}`),
+  agentZones: (filters = {}) => apiFetch(`/agent/zones${toQuery(filters)}`),
+  agentAssignZone: (reportIds, serviceId) =>
+    apiFetch('/agent/zones/assign', {
+      method: 'POST',
+      body: { report_ids: reportIds, assigned_service: Number(serviceId) },
+    }),
   agentReport: (id) => apiFetch(`/agent/reports/${id}`),
   agentUpdate: (id, formData) => apiFetch(`/agent/reports/${id}`, { method: 'PATCH', body: formData }),
 }

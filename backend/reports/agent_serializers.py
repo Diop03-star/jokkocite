@@ -69,6 +69,8 @@ class AgentReportListSerializer(serializers.ModelSerializer):
             "priority_score",
             "confirmations_count",
             "is_overdue",
+            "latitude",
+            "longitude",
             "created_at",
             "due_at",
         ]
@@ -173,9 +175,13 @@ class AgentReportUpdateSerializer(AgentEventCreateSerializer):
             )
 
         # Affectation : un dossier « Nouveau » passe automatiquement à « Affecté ».
+        # Une affectation explicite d'un dossier « Nouveau » compte même si le service
+        # est déjà celui proposé par défaut (cas fréquent : la catégorie l'a pré-rempli).
         service = data.get("assigned_service", report.assigned_service)
         agent = data.get("assigned_agent", report.assigned_agent)
-        if service != report.assigned_service or agent != report.assigned_agent:
+        changed = service != report.assigned_service or agent != report.assigned_agent
+        confirms_new = report.status == Report.Status.NEW and "assigned_service" in data
+        if changed or confirms_new:
             report.assigned_service = service
             report.assigned_agent = agent
             old_status = report.status

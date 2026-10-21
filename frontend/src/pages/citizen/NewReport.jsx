@@ -3,9 +3,11 @@ import { Link, useNavigate } from 'react-router-dom'
 import { api, fieldErrors } from '../../api/client'
 import { useConfig } from '../../api/useConfig'
 import { useAuth } from '../../auth/AuthContext'
+import ConfirmButton from '../../components/ConfirmButton'
 import Field from '../../components/Field'
+import PositionPicker from '../../components/map/PositionPicker'
 import { fr } from '../../i18n/fr'
-import { isInBbox, nearestNeighborhood } from '../../utils/geo'
+import { haversine, isInBbox, nearestNeighborhood } from '../../utils/geo'
 import { compressPhoto } from '../../utils/photo'
 
 const t = fr.newReport
@@ -21,6 +23,9 @@ export default function NewReport() {
   const [neighborhoodId, setNeighborhoodId] = useState('')
   const [neighborhoodTouched, setNeighborhoodTouched] = useState(false)
   const [gps, setGps] = useState({ status: 'locating' }) // locating → located → ok | outside ; ou error
+  const [pin, setPin] = useState(null) // position corrigée à la main sur la mini-carte
+  const [nearby, setNearby] = useState([])
+  const [nearbyDismissed, setNearbyDismissed] = useState(false)
   const [photo, setPhoto] = useState(null) // { file, url, sizeKb }
   const [compressing, setCompressing] = useState(false)
   const [errors, setErrors] = useState({})
@@ -81,14 +86,46 @@ export default function NewReport() {
     }
   }
 
-  // --- Envoi ----------------------------------------------------------------
+  // --- Position finale : pastille déplacée > GPS > centre du quartier ----------------
   const neighborhood = config?.neighborhoods.find((n) => String(n.id) === neighborhoodId)
-  const position =
-    gps.status === 'ok'
+  const position = pin
+    ? pin
+    : gps.status === 'ok'
       ? { lat: gps.lat, lng: gps.lng }
       : neighborhood
         ? { lat: neighborhood.center_lat, lng: neighborhood.center_lng }
         : null
+
+  const movePin = useCallback(
+    (lat, lng) => {
+      setPin({ lat, lng })
+      if (!neighborhoodTouched && config) {
+        const nearest = nearestNeighborhood(lat, lng, config.neighborhoods)
+        if (nearest) setNeighborhoodId(String(nearest.id))
+      }
+    },
+    [config, neighborhoodTouched],
+  )
+
+  let positionLabel = t.locating
+  if (pin) positionLabel = t.pinMoved
+  else if (gps.status === 'ok') positionLabel = t.located(gps.accuracy)
+  else if (gps.status === 'outside') positionLabel = t.locationOutside
+  else if (gps.status === 'error') positionLabel = neighborhood ? t.locationFallback : t.chooseNeighborhood
+
+  // --- Anti-doublon : un signalement proche de même catégorie existe-t-il déjà ? ------
+  useEffect(() => {
+    if (!category || !position) return
+    const timer = setTimeout(() => {
+      api
+        .nearby({ lat: position.lat, lng: position.lng, category })
+        .then(setNearby)
+        .catch(() => setNearby([]))
+    }, 500)
+    return () => clearTimeout(timer)
+  }, [category, position?.lat, position?.lng]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // --- Envoi ----------------------------------------------------------------
 
   const missing = [
     !category && t.missingItems.category,
@@ -166,18 +203,22 @@ export default function NewReport() {
       {/* 3. Position */}
       <div style={{ display: 'grid', gap: 12 }}>
         <span className="field-label">{t.step3}</span>
-        <div className="position-box" role="status">
-          {gps.status === 'ok' && <span className="position-pin" aria-hidden="true" />}
-          <span style={{ fontWeight: 700, fontSize: '0.9rem', position: 'relative' }}>
-            {gps.status === 'locating' && t.locating}
-            {gps.status === 'located' && t.locating}
-            {gps.status === 'ok' && t.located(gps.accuracy)}
-            {gps.status === 'outside' && t.locationOutside}
-            {gps.status === 'error' && t.locationFallback}
-          </span>
-        </div>
+        <PositionPicker position={position} onMove={movePin} label={positionLabel} />
+        {position && (
+          <p className="muted" style={{ margin: 0, fontSize: '0.85rem' }}>
+            {t.dragHint}
+          </p>
+        )}
         {(gps.status === 'error' || gps.status === 'outside') && (
-          <button type="button" className="link-button" style={{ justifySelf: 'start' }} onClick={locate}>
+          <button
+            type="button"
+            className="link-button"
+            style={{ justifySelf: 'start' }}
+            onClick={() => {
+              setPin(null)
+              locate()
+            }}
+          >
             {t.retryLocation}
           </button>
         )}
@@ -209,6 +250,34 @@ export default function NewReport() {
           error={errors.landmark}
         />
       </div>
+
+      {/* Déjà signalé tout près ? Mieux vaut confirmer que créer un doublon. */}
+      {nearby.length > 0 && !nearbyDismissed && (
+        <section className="card" style={{ display: 'grid', gap: 10, border: '2px solid var(--progress)' }} aria-live="polite">
+          <h2 style={{ fontSize: '1.15rem' }}>{fr.nearby.title}</h2>
+          <p className="muted" style={{ margin: 0 }}>
+            {fr.nearby.intro}
+          </p>
+          {nearby.map((report) => (
+            <div key={report.id} style={{ display: 'grid', gap: 6, paddingTop: 8, borderTop: '1px solid var(--border)' }}>
+              <strong>{report.title}</strong>
+              <span className="row-sub">
+                {fr.nearby.distance(Math.round(haversine(position.lat, position.lng, report.latitude, report.longitude)))}
+                {' · '}
+                {fr.citizenStatus[report.status]}
+              </span>
+              <ConfirmButton
+                report={report}
+                className="btn btn-outline btn-block"
+                onChange={(updated) => navigate(`/signalements/${updated.id}`)}
+              />
+            </div>
+          ))}
+          <button type="button" className="link-button" onClick={() => setNearbyDismissed(true)}>
+            {fr.nearby.ignore}
+          </button>
+        </section>
+      )}
 
       {/* Photo obligatoire */}
       <div style={{ display: 'grid', gap: 8 }}>

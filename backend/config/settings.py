@@ -174,6 +174,8 @@ LOGGING = {
     "disable_existing_loggers": False,
     "handlers": {"console": {"class": "logging.StreamHandler"}},
     "root": {"handlers": ["console"], "level": "INFO" if not DEBUG else "WARNING"},
+    # Les refus normaux (400, 401, 403, 429) ne sont pas des erreurs : on ne journalise que les 500.
+    "loggers": {"django.request": {"level": "ERROR"}},
 }
 
 # Zone de la commune : les coordonnées d'un signalement doivent tomber dedans.

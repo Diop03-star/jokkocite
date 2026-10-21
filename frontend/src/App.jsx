@@ -25,8 +25,9 @@ export default function App() {
             <Route path="connexion" element={<Login />} />
             <Route path="inscription" element={<Register />} />
             <Route path="verification" element={<VerifyPhone />} />
+            {/* Dossier public (Avant / Après) : visible sans compte */}
+            <Route path="signalements/:id" element={<ReportDetail />} />
             <Route element={<ProtectedRoute />}>
-              <Route path="signalements/:id" element={<ReportDetail />} />
               <Route path="signaler" element={<NewReport />} />
               <Route path="mes-signalements" element={<MyReports />} />
             </Route>

@@ -1,0 +1,39 @@
+import 'leaflet/dist/leaflet.css'
+import { useEffect } from 'react'
+import { MapContainer, TileLayer, useMap } from 'react-leaflet'
+import { DAKAR } from '../../utils/geo'
+
+/**
+ * Carte OpenStreetMap (gratuite, sans clé).
+ * `points` : positions [lat, lng] à faire tenir à l'écran au premier affichage.
+ */
+export default function BaseMap({ points = [], children, zoom = 14, className = '', style, ...props }) {
+  // Le cadre est positionné ; la carte le remplit (Leaflet impose `position: relative` à son conteneur).
+  return (
+    <div className={`base-map ${className}`} style={style}>
+      <MapContainer center={DAKAR} zoom={zoom} style={{ width: '100%', height: '100%' }} {...props}>
+        <TileLayer
+          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+          maxZoom={19}
+        />
+        <FitPoints points={points} />
+        {children}
+      </MapContainer>
+    </div>
+  )
+}
+
+/** Recadre la carte une seule fois, quand les premiers points arrivent. */
+function FitPoints({ points }) {
+  const map = useMap()
+  const ready = points.length > 0
+  useEffect(() => {
+    if (!ready) return
+    if (points.length === 1) map.setView(points[0], 16)
+    else map.fitBounds(points, { padding: [40, 40], maxZoom: 16 })
+    // Volontairement une seule fois : on ne recadre pas à chaque filtre ou clic.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, map])
+  return null
+}

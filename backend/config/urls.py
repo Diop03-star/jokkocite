@@ -8,14 +8,15 @@ from rest_framework_simplejwt.views import TokenRefreshView
 
 from accounts import views as accounts
 from communes.views import app_config
-from reports.agent_views import AgentReportViewSet, agent_options
-from reports.views import ReportViewSet, health
+from reports.agent_views import AgentReportViewSet, agent_options, agent_zones, agent_zones_assign
+from reports.views import PublicReportViewSet, ReportViewSet, health
 
 admin.site.site_header = "JokkoCité — administration"
 
 router = SimpleRouter(trailing_slash=False)
 router.register("reports", ReportViewSet, basename="report")
 router.register("agent/reports", AgentReportViewSet, basename="agent-report")
+router.register("public/reports", PublicReportViewSet, basename="public-report")
 
 api = [
     path("health", health, name="health"),
@@ -29,6 +30,8 @@ api = [
     path("me", accounts.me, name="me"),
     # Espace mairie
     path("agent/options", agent_options, name="agent-options"),
+    path("agent/zones", agent_zones, name="agent-zones"),
+    path("agent/zones/assign", agent_zones_assign, name="agent-zones-assign"),
     path("", include(router.urls)),
 ]
 

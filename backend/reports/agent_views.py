@@ -1,7 +1,9 @@
 """Espace mairie : liste, détail, affectation, statut, commentaire et preuve."""
 
+from collections import Counter
 from datetime import timedelta
 
+from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
 from rest_framework import mixins, status, viewsets
@@ -23,6 +25,7 @@ from .agent_serializers import (
 from .models import Report, refresh_priorities
 from .permissions import IsMunicipal
 from .serializers import CategorySerializer
+from .services.zones import find_zones, zone_summary
 
 
 def filter_reports(queryset, params):
@@ -127,3 +130,61 @@ def agent_options(request):
             "statuses": [{"value": value, "label": label} for value, label in Report.Status.choices],
         }
     )
+
+
+@api_view(["GET"])
+@permission_classes([IsMunicipal])
+def agent_zones(request):
+    """
+    Zones de regroupement de la carte agent : signalements non réglés, même catégorie, ≤ 100 m.
+    Accepte les mêmes filtres que la liste (catégorie, service, période, en retard…).
+    """
+    queryset = filter_reports(
+        Report.objects.select_related("category__default_service", "neighborhood", "assigned_service"),
+        request.query_params,
+    ).exclude(status=Report.Status.RESOLVED)
+    reports = refresh_priorities(list(queryset))
+
+    zones = []
+    for group in find_zones(reports):
+        group.sort(key=priority_order)
+        category = group[0].category
+        neighborhoods = Counter(r.neighborhood.name for r in group if r.neighborhood)
+        zones.append(
+            {
+                "key": f"{category.key}-{min(r.pk for r in group)}",
+                "category": CategorySerializer(category).data,
+                "neighborhood": neighborhoods.most_common(1)[0][0] if neighborhoods else None,
+                "count": len(group),
+                **zone_summary(group),
+                "suggested_service": ServiceSerializer(category.default_service).data,
+                "reports": AgentReportListSerializer(group, many=True).data,
+            }
+        )
+    return Response(zones)
+
+
+@api_view(["POST"])
+@permission_classes([IsMunicipal])
+def agent_zones_assign(request):
+    """Affecter plusieurs dossiers d'un coup : {"report_ids": [1, 2], "assigned_service": 3}."""
+    ids = request.data.get("report_ids")
+    if not isinstance(ids, list) or not ids or not all(isinstance(i, int) for i in ids):
+        return Response({"report_ids": ["Liste d'identifiants attendue."]}, status=status.HTTP_400_BAD_REQUEST)
+    reports = list(Report.objects.filter(pk__in=ids).select_related("assigned_service", "assigned_agent", "category"))
+    if len(reports) != len(set(ids)):
+        return Response({"report_ids": ["Certains dossiers n'existent pas."]}, status=status.HTTP_400_BAD_REQUEST)
+
+    with transaction.atomic():
+        for report in reports:
+            serializer = AgentReportUpdateSerializer(
+                report,
+                data={"assigned_service": request.data.get("assigned_service")},
+                partial=True,
+                context={"request": request},
+            )
+            serializer.is_valid(raise_exception=True)
+            serializer.save()
+
+    updated = Report.objects.filter(pk__in=ids).select_related("category", "neighborhood", "assigned_service")
+    return Response(AgentReportListSerializer(sorted(updated, key=priority_order), many=True).data)

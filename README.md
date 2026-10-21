@@ -74,7 +74,7 @@ En mode démo (`DEMO_MODE=true`), aucun SMS n'est envoyé : le code de vérifica
 cd backend && .venv/Scripts/python manage.py test
 ```
 
-Les tests couvrent les règles métier critiques : calcul de priorité, unicité de la confirmation, refus de « Réglé » sans photo de preuve, réouverture, échéance, distances GPS, inscription et code SMS, permissions par rôle, photo obligatoire, zone de la commune, limite de 5 signalements par heure, affectation, tri par priorité, filtres agent.
+Les tests couvrent les règles métier critiques : calcul de priorité, unicité de la confirmation, refus de « Réglé » sans photo de preuve, réouverture, échéance, distances GPS, inscription et code SMS, permissions par rôle, photo obligatoire, zone de la commune, limite de 5 signalements par heure, affectation, tri par priorité, filtres agent, carte publique sans donnée personnelle, « Je confirme », anti-doublon, avis du citoyen, zones.
 
 ## API (préfixe `/api`)
 
@@ -90,6 +90,13 @@ Les tests couvrent les règles métier critiques : calcul de priorité, unicité
 | POST | `/reports` | Nouveau signalement (multipart, photo obligatoire, 5/heure max) |
 | GET | `/reports/mine?status=…` | Mes signalements |
 | GET | `/reports/{id}` | Dossier + historique (auteur ou mairie) |
+| GET | `/reports/nearby?lat&lng&category` | Signalements proches non réglés (anti-doublon, 100 m) |
+| POST / DELETE | `/reports/{id}/confirm` | « Je confirme » / retirer sa confirmation |
+| POST | `/reports/{id}/feedback` | `{"resolved": true}` « c'est réglé » ou `false` « Toujours là » (réouverture) |
+| GET | `/public/reports?category&status` | Carte publique, sans donnée personnelle (`status` = pending, progress, resolved) |
+| GET | `/public/reports/{id}` | Dossier public (Avant / Après) |
+| GET | `/agent/zones` | Zones de regroupement (même catégorie, non réglés, ≤ 100 m) |
+| POST | `/agent/zones/assign` | Affecter plusieurs dossiers à un service |
 | GET | `/agent/options` | Services, agents, catégories, statuts (mairie) |
 | GET | `/agent/reports` | Liste triée par priorité ; filtres `status`, `category`, `service`, `period` (jours), `overdue`, `q` |
 | GET | `/agent/reports/{id}` | Détail complet : téléphone du citoyen, raisons de la priorité, historique |
@@ -108,6 +115,7 @@ Voir [backend/.env.example](backend/.env.example) : `DEBUG`, `SECRET_KEY`, `DATA
   - `services/priority.py` : calcul de priorité lisible et expliqué
   - `services/geo.py` : distances, zone de la commune, quartier le plus proche
   - `services/suggest.py` : catégorie suggérée et titre automatique (mots-clés ; IA plus tard)
+  - `services/zones.py` : regroupement par zone (≤ 100 m, de proche en proche)
 - `backend/accounts/sms.py` : envoi et vérification des codes SMS (mode démo)
 - `frontend/src/i18n/fr.js` : tous les textes de l'interface (prêt pour le wolof)
 - `frontend/src/styles/theme.css` : identité visuelle
@@ -117,6 +125,6 @@ Voir [backend/.env.example](backend/.env.example) : `DEBUG`, `SECRET_KEY`, `DATA
 - [x] **Phase 1** : modèles, règles de priorité testées, seed, squelette React (thème, navigation, rôles)
 - [x] **Phase 2** : inscription + SMS démo, connexion JWT, création de signalement (photo compressée, GPS ou quartier, repère), mes signalements, dossier avec historique
 - [x] **Phase 3** : interface agent (liste triée par priorité, filtres, détail, suggestion expliquée, affectation, statut, commentaire, photo de preuve, historique) + avant / après côté citoyen
-- [ ] Phase 4 : carte publique, « Je confirme », avant / après, carte agent + zones
+- [x] **Phase 4** : carte publique OpenStreetMap, « Je confirme », suggestion anti-doublon, mini-carte avec pastille déplaçable, Avant / Après avec « c'est réglé » / « Toujours là », carte agent avec zones et affectation groupée
 - [ ] Phase 5 : tableau de bord, suggestion IA, seed de démo complet
-- [ ] Déploiement Render + Vercel + Cloudinary
+- [x] Déploiement Render + Vercel (Cloudinary à brancher)

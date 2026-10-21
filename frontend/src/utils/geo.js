@@ -1,3 +1,6 @@
+// Centre de Dakar, utilisé tant qu'il n'y a aucun signalement à afficher.
+export const DAKAR = [14.6937, -17.4441]
+
 /** Distance en mètres entre deux points GPS (même formule que le backend). */
 export function haversine(lat1, lng1, lat2, lng2) {
   const toRad = (deg) => (deg * Math.PI) / 180
