@@ -113,7 +113,8 @@ class Command(BaseCommand):
                     "is_superuser": is_admin,
                 },
             )
-            if created:
+            # Nouveau compte, ou compte créé avec un DEMO_PASSWORD vide (connexion impossible) : on (re)définit.
+            if created or user.check_password("") or not user.has_usable_password():
                 user.set_password(password)
                 user.save()
 

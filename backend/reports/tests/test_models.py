@@ -109,4 +109,23 @@ class SeedTests(TestCase):
         call_command("seed", stdout=StringIO())
         call_command("seed", stdout=StringIO())
         self.assertEqual(Category.objects.count(), 3)
+
+    def test_seed_repairs_empty_demo_password(self):
+        call_command("seed", stdout=StringIO())
+        agent = User.objects.get(phone="770000002")
+        agent.set_password("")
+        agent.save()
+        call_command("seed", stdout=StringIO())
+        agent.refresh_from_db()
+        self.assertFalse(agent.check_password(""))
+        self.assertTrue(agent.check_password("jokko2026"))
+
+    def test_seed_keeps_a_changed_password(self):
+        call_command("seed", stdout=StringIO())
+        agent = User.objects.get(phone="770000002")
+        agent.set_password("nouveau-mot-de-passe")
+        agent.save()
+        call_command("seed", stdout=StringIO())
+        agent.refresh_from_db()
+        self.assertTrue(agent.check_password("nouveau-mot-de-passe"))
         self.assertEqual(User.objects.filter(role=User.Role.AGENT).count(), 2)
