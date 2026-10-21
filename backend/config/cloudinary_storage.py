@@ -52,6 +52,15 @@ class CloudinaryMediaStorage(Storage):
             secure=True, format=path.suffix.lstrip(".") or None
         )
 
+    def _open(self, name, mode="rb"):
+        """Relit une photo déjà envoyée (ex. pour la réanalyser avec l'IA)."""
+        import urllib.request
+
+        from django.core.files.base import ContentFile
+
+        with urllib.request.urlopen(self.url(name), timeout=15) as response:
+            return ContentFile(response.read(), name=name)
+
     def exists(self, name):
         # Les noms contiennent un identifiant aléatoire : pas de collision possible.
         return False

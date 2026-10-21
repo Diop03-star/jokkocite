@@ -52,6 +52,20 @@ export default function AgentReportPanel({ report, options, onSaved, initialNoti
     }
   }
 
+  const [analyzing, setAnalyzing] = useState(false)
+
+  async function reanalyze() {
+    setAnalyzing(true)
+    setErrors({})
+    try {
+      const updated = await api.agentAnalyze(report.id)
+      onSaved(updated, updated.ai_by_model ? t.analyzed : t.analyzedFallback)
+    } catch (error) {
+      setErrors({ general: error.message })
+      setAnalyzing(false)
+    }
+  }
+
   async function handleSubmit(event) {
     event.preventDefault()
     setErrors({})
@@ -107,23 +121,61 @@ export default function AgentReportPanel({ report, options, onSaved, initialNoti
       </a>
       <p style={{ margin: 0 }}>{report.description}</p>
 
-      {/* Suggestion automatique : l'agent garde toujours la main */}
+      {/* Suggestion automatique (IA ou mots-clés) : l'agent garde toujours la main */}
       <div className="suggestion">
-        <strong>{t.suggestion}</strong>
-        <span>
-          {t.suggestionCategory(suggested.short_label)} · {t.suggestionPriority(fr.priority[report.priority])}{' '}
-          <PriorityBadge priority={report.priority} />
+        <div className="report-card-head" style={{ alignItems: 'center' }}>
+          <strong>{t.suggestion}</strong>
+          <span className="badge" style={{ background: '#fff', color: 'var(--brand)' }} title={report.ai_source}>
+            {report.ai_by_model ? t.aiBadge : t.keywordsBadge}
+          </span>
+        </div>
+        {report.ai_summary && <p style={{ margin: 0 }}>{report.ai_summary}</p>}
+        {report.suggested_category && report.suggested_category.key !== report.category.key ? (
+          <p style={{ margin: 0, fontWeight: 700 }}>
+            {t.aiSuggestsOther(report.suggested_category.short_label, report.category.short_label)}{' '}
+            <button
+              type="button"
+              className="link-button"
+              style={{ minHeight: 32 }}
+              onClick={() => {
+                setCategory(report.suggested_category.key)
+                setEditCategory(true)
+              }}
+            >
+              {t.apply}
+            </button>
+          </p>
+        ) : (
+          <span>{t.suggestionCategory(suggested.short_label)}</span>
+        )}
+        {report.ai_risk && report.ai_risk !== 'aucun' && (
+          <p style={{ margin: 0, color: report.ai_risk === 'élevé' ? 'var(--pending-text)' : 'var(--progress-text)', fontWeight: 700 }}>
+            ⚠ {t.risk(report.ai_risk)}
+            {report.ai_risk_reason && ` : ${report.ai_risk_reason}`}
+          </p>
+        )}
+        {report.ai_relevant === false && (
+          <p style={{ margin: 0, color: 'var(--pending-text)', fontWeight: 700 }}>{t.notRelevant}</p>
+        )}
+        <span style={{ marginTop: 6 }}>
+          {t.suggestionPriority(fr.priority[report.priority])} <PriorityBadge priority={report.priority} />
+          <span className="muted"> · {t.priorityRules}</span>
         </span>
         <ul>
           {report.priority_reasons.map((reason) => (
             <li key={reason}>{reason}</li>
           ))}
         </ul>
-        {!editCategory && (
-          <button type="button" className="link-button" style={{ justifySelf: 'start', minHeight: 32 }} onClick={() => setEditCategory(true)}>
-            {t.edit}
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16 }}>
+          {!editCategory && (
+            <button type="button" className="link-button" style={{ minHeight: 32 }} onClick={() => setEditCategory(true)}>
+              {t.edit}
+            </button>
+          )}
+          <button type="button" className="link-button" style={{ minHeight: 32 }} onClick={reanalyze} disabled={analyzing}>
+            {analyzing ? t.analyzing : t.reanalyze}
           </button>
-        )}
+        </div>
       </div>
 
       {editCategory && (

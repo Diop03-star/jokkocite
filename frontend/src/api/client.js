@@ -142,5 +142,7 @@ export const api = {
       body: { report_ids: reportIds, assigned_service: Number(serviceId) },
     }),
   agentReport: (id) => apiFetch(`/agent/reports/${id}`),
+  dashboard: (period) => apiFetch(`/dashboard/stats?period=${period}`),
+  agentAnalyze: (id) => apiFetch(`/agent/reports/${id}/analyze`, { method: 'POST' }),
   agentUpdate: (id, formData) => apiFetch(`/agent/reports/${id}`, { method: 'PATCH', body: formData }),
 }

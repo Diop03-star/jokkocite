@@ -105,7 +105,27 @@ Les tests couvrent les règles métier critiques : calcul de priorité, unicité
 
 ## Variables d'environnement (backend)
 
-Voir [backend/.env.example](backend/.env.example) : `DEBUG`, `SECRET_KEY`, `DATABASE_URL` (vide = SQLite), `DEMO_MODE` (code SMS fixe `123456`), `DEMO_PASSWORD`, zone GPS de la commune, et plus tard la clé LLM et Cloudinary.
+Voir [backend/.env.example](backend/.env.example) : `DEBUG`, `SECRET_KEY`, `DATABASE_URL` (vide = SQLite), `DEMO_MODE` (code SMS fixe `123456`), `DEMO_PASSWORD`, zone GPS de la commune.
+
+| Variable | Rôle |
+|---|---|
+| `CLOUDINARY_URL` | Stockage des photos (`cloudinary://API_KEY:API_SECRET@CLOUD_NAME`) |
+| `LLM_API_KEY` | Clé de l'IA (Google AI Studio). Absente : suggestions par mots-clés |
+| `LLM_BASE_URL` | Facultatif. Fournisseur « compatible OpenAI » (défaut : Gemini). Ex. Groq, NVIDIA NIM, modèle hébergé |
+| `LLM_MODELS` | Facultatif. Modèles essayés dans l'ordre (défaut : `gemini-flash-lite-latest,gemini-flash-latest`) |
+| `LLM_TIMEOUT`, `LLM_TOTAL_BUDGET` | Facultatif. Délai par modèle (8 s) et délai total (14 s) avant repli sur les mots-clés |
+
+## Données de démonstration
+
+```bash
+cd backend && .venv/Scripts/python manage.py seed_demo --reset
+```
+
+25 signalements dans de vrais quartiers : une zone de 6 signalements proches (marché Tilène, Médina), 2 dossiers en retard, 8 dossiers réglés avec avant / après. Les photos sont des **illustrations marquées « Illustration de démo »** : déposez de vraies photos dans `backend/demo_photos/proprete/`, `eclairage/`, `voie/` (et `apres/`) pour les remplacer. En ligne, la démo est créée automatiquement au premier démarrage.
+
+## IA
+
+L'IA (Gemini Flash, gratuit) analyse **la photo et la description** : catégorie suggérée, titre, résumé pour l'agent, point d'attention sur le risque. Elle **suggère seulement** : l'agent garde la décision et la priorité reste calculée par des règles lisibles. Si l'IA est saturée ou absente, l'application bascule sur les mots-clés (la démo ne casse jamais). Aucune donnée personnelle n'est envoyée.
 
 ## Organisation du code
 
@@ -114,7 +134,9 @@ Voir [backend/.env.example](backend/.env.example) : `DEBUG`, `SECRET_KEY`, `DATA
 - `backend/reports/` : signalements, confirmations, historique
   - `services/priority.py` : calcul de priorité lisible et expliqué
   - `services/geo.py` : distances, zone de la commune, quartier le plus proche
-  - `services/suggest.py` : catégorie suggérée et titre automatique (mots-clés ; IA plus tard)
+  - `services/ai.py` : analyse IA (catégorie, titre, résumé, risque) avec repli automatique
+  - `services/suggest.py` : repli par mots-clés (catégorie et titre)
+  - `dashboard.py` : indicateurs du tableau de bord
   - `services/zones.py` : regroupement par zone (≤ 100 m, de proche en proche)
 - `backend/accounts/sms.py` : envoi et vérification des codes SMS (mode démo)
 - `frontend/src/i18n/fr.js` : tous les textes de l'interface (prêt pour le wolof)
@@ -126,5 +148,5 @@ Voir [backend/.env.example](backend/.env.example) : `DEBUG`, `SECRET_KEY`, `DATA
 - [x] **Phase 2** : inscription + SMS démo, connexion JWT, création de signalement (photo compressée, GPS ou quartier, repère), mes signalements, dossier avec historique
 - [x] **Phase 3** : interface agent (liste triée par priorité, filtres, détail, suggestion expliquée, affectation, statut, commentaire, photo de preuve, historique) + avant / après côté citoyen
 - [x] **Phase 4** : carte publique OpenStreetMap, « Je confirme », suggestion anti-doublon, mini-carte avec pastille déplaçable, Avant / Après avec « c'est réglé » / « Toujours là », carte agent avec zones et affectation groupée
-- [ ] Phase 5 : tableau de bord, suggestion IA, seed de démo complet
+- [x] **Phase 5** : IA (Gemini, photo + texte, repli mots-clés, bouton « Réanalyser »), tableau de bord, données de démonstration
 - [x] Déploiement Render + Vercel + Cloudinary (photos), vérifié en ligne le 21 oct.

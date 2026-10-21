@@ -9,6 +9,7 @@ from rest_framework_simplejwt.views import TokenRefreshView
 from accounts import views as accounts
 from communes.views import app_config
 from reports.agent_views import AgentReportViewSet, agent_options, agent_zones, agent_zones_assign
+from reports.dashboard import dashboard_stats
 from reports.views import PublicReportViewSet, ReportViewSet, health
 
 admin.site.site_header = "JokkoCité — administration"
@@ -32,6 +33,7 @@ api = [
     path("agent/options", agent_options, name="agent-options"),
     path("agent/zones", agent_zones, name="agent-zones"),
     path("agent/zones/assign", agent_zones_assign, name="agent-zones-assign"),
+    path("dashboard/stats", dashboard_stats, name="dashboard-stats"),
     path("", include(router.urls)),
 ]
 

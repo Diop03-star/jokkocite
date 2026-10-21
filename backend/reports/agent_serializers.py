@@ -11,6 +11,7 @@ from communes.models import Category, Service
 
 from .models import Report, ReportEvent
 from .serializers import MAX_PHOTO_BYTES, CategorySerializer
+from .services.ai import KEYWORDS_SOURCE
 
 
 class ServiceSerializer(serializers.ModelSerializer):
@@ -98,6 +99,12 @@ class AgentReportDetailSerializer(AgentReportListSerializer):
             "events",
             "has_proof",
             "resolved_at",
+            "ai_summary",
+            "ai_risk",
+            "ai_risk_reason",
+            "ai_relevant",
+            "ai_source",
+            "ai_by_model",
         ]
 
     def get_reporter(self, report):
@@ -106,6 +113,12 @@ class AgentReportDetailSerializer(AgentReportListSerializer):
 
     def get_priority_reasons(self, report):
         return report.compute_priority().reasons
+
+    ai_by_model = serializers.SerializerMethodField()
+
+    def get_ai_by_model(self, report):
+        """Vrai si l'analyse vient d'un modèle d'IA (et non du repli par mots-clés)."""
+        return bool(report.ai_source) and report.ai_source != KEYWORDS_SOURCE
 
     def get_has_proof(self, report):
         return any(event.photo for event in report.events.all())

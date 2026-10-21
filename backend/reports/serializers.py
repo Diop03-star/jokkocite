@@ -6,7 +6,7 @@ from communes.models import Category, Neighborhood
 
 from .models import Confirmation, Report, ReportEvent
 from .services.geo import is_in_bbox, nearest_neighborhood
-from .services.suggest import generate_title, suggest_category_key
+from .services.ai import analyze_report
 
 MAX_PHOTO_BYTES = 5 * 1024 * 1024  # après compression côté client, une photo fait ~300 Ko
 
@@ -54,13 +54,16 @@ class ReportCreateSerializer(serializers.ModelSerializer):
                 validated_data["latitude"], validated_data["longitude"], Neighborhood.objects.all()
             )
 
-        suggested_key = suggest_category_key(validated_data["description"])
-        report = Report(
-            reporter=reporter,
-            title=generate_title(category.key, validated_data["description"], validated_data.get("landmark", "")),
-            suggested_category=Category.objects.filter(key=suggested_key).first() if suggested_key else None,
-            **validated_data,
+        # Analyse IA (photo + description), avec repli automatique sur les mots-clés.
+        photo = validated_data["photo"]
+        photo.seek(0)
+        analysis = analyze_report(
+            category.key, validated_data["description"], validated_data.get("landmark", ""), photo.read()
         )
+        photo.seek(0)
+
+        report = Report(reporter=reporter, **validated_data)
+        report.apply_analysis(analysis)
         report.refresh_priority()
         report.save()
         report.events.create(actor=reporter, type=ReportEvent.Type.CREATED, to_status=report.status)

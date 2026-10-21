@@ -25,6 +25,7 @@ from .agent_serializers import (
 from .models import Report, refresh_priorities
 from .permissions import IsMunicipal
 from .serializers import CategorySerializer
+from .services.ai import analyze_report
 from .services.zones import find_zones, zone_summary
 
 
@@ -110,6 +111,20 @@ class AgentReportViewSet(
         if event is None:
             return Response({"comment": ["Ajoutez un commentaire ou une photo."]}, status=status.HTTP_400_BAD_REQUEST)
         return self._detail(report.pk, status.HTTP_201_CREATED)
+
+    @action(detail=True, methods=["post"])
+    def analyze(self, request, pk=None):
+        """Relance l'analyse IA (ex. l'IA était saturée à l'envoi). Ne change ni la catégorie ni le statut."""
+        report = self.get_object()
+        try:
+            with report.photo.open("rb") as photo:
+                photo_bytes = photo.read()
+        except Exception:
+            photo_bytes = None  # sans photo, l'IA analyse quand même la description
+        analysis = analyze_report(report.category.key, report.description, report.landmark, photo_bytes)
+        report.apply_analysis(analysis)
+        report.save()
+        return self._detail(report.pk)
 
     def _detail(self, pk, code=status.HTTP_200_OK):
         report = self.get_queryset().prefetch_related("events__actor").get(pk=pk)

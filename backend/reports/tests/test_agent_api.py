@@ -186,3 +186,74 @@ class AgentApiTests(APITestCase):
         self.assertEqual(len(data["services"]), 3)
         self.assertEqual(len(data["agents"]), 3)  # 2 agents + 1 admin
         self.assertEqual(len(data["statuses"]), 4)
+
+
+@override_settings(MEDIA_ROOT=MEDIA_ROOT)
+class AiIntegrationTests(APITestCase):
+    @classmethod
+    def setUpTestData(cls):
+        call_command("seed", stdout=StringIO())
+        cls.citizen = User.objects.get(phone="770000011")
+        cls.agent = User.objects.get(phone="770000002")
+
+    def analysis(self, **overrides):
+        from reports.services.ai import Analysis
+
+        data = {
+            "category_key": "eclairage",
+            "title": "Poteau penché",
+            "summary": "Poteau instable, prévoir une sécurisation.",
+            "risk": "élevé",
+            "risk_reason": "Fils à nu",
+            "relevant": True,
+            "source": "gemini-test",
+        }
+        data.update(overrides)
+        return Analysis(**data)
+
+    def test_creation_stores_ai_suggestions_without_changing_choice(self):
+        from unittest import mock
+
+        from django.core.cache import cache
+
+        cache.clear()
+        self.client.force_authenticate(self.citizen)
+        with mock.patch("reports.serializers.analyze_report", return_value=self.analysis()) as analyze:
+            response = self.client.post(
+                "/api/reports",
+                {"category": "proprete", "description": "Il y a un poteau", "latitude": 14.68, "longitude": -17.45, "photo": jpeg()},
+                format="multipart",
+            )
+        self.assertEqual(response.status_code, 201, response.data)
+        self.assertTrue(analyze.call_args.args[3])  # la photo est transmise à l'IA
+        report = Report.objects.get(pk=response.data["id"])
+        self.assertEqual(report.category.key, "proprete")  # choix du citoyen conservé
+        self.assertEqual(report.suggested_category.key, "eclairage")  # simple suggestion
+        self.assertEqual(report.title, "Poteau penché")
+        self.assertEqual(report.ai_source, "gemini-test")
+
+        self.client.force_authenticate(self.agent)
+        detail = self.client.get(f"/api/agent/reports/{report.pk}").data
+        self.assertEqual(detail["ai_summary"], "Poteau instable, prévoir une sécurisation.")
+        self.assertTrue(detail["ai_by_model"])
+        # La priorité reste celle des règles (l'avis « risque élevé » de l'IA ne la change pas)
+        self.assertEqual(detail["priority"], "low")
+
+    def test_agent_can_rerun_analysis(self):
+        from unittest import mock
+
+        report = Report(
+            reporter=self.citizen, category=Category.objects.get(key="proprete"), title="Ancien titre",
+            description="Poteau", latitude=14.68, longitude=-17.45, photo=jpeg(), ai_source="mots-clés",
+        )
+        report.refresh_priority()
+        report.save()
+        self.client.force_authenticate(self.agent)
+        with mock.patch("reports.agent_views.analyze_report", return_value=self.analysis()):
+            response = self.client.post(f"/api/agent/reports/{report.pk}/analyze")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["ai_source"], "gemini-test")
+        self.assertEqual(response.data["status"], "new")
+
+        self.client.force_authenticate(self.citizen)
+        self.assertEqual(self.client.post(f"/api/agent/reports/{report.pk}/analyze").status_code, 403)

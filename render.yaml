@@ -9,8 +9,8 @@ services:
     region: frankfurt
     rootDir: backend
     buildCommand: pip install -r requirements.txt && python manage.py collectstatic --noinput
-    # Migrations + données initiales (idempotentes) à chaque démarrage, puis le serveur.
-    startCommand: python manage.py migrate --noinput && python manage.py seed && gunicorn config.wsgi:application --bind 0.0.0.0:$PORT --workers 2 --timeout 60
+    # Migrations + configuration + signalements de démo (créés une seule fois), puis le serveur.
+    startCommand: python manage.py migrate --noinput && python manage.py seed_demo --if-empty && gunicorn config.wsgi:application --bind 0.0.0.0:$PORT --workers 2 --timeout 60
     healthCheckPath: /api/health
     envVars:
       - key: PYTHON_VERSION
@@ -31,6 +31,9 @@ services:
       - key: CORS_ALLOWED_ORIGINS # adresse du site Vercel, ex. https://jokkocite.vercel.app
         sync: false
       - key: CLOUDINARY_URL # cloudinary://API_KEY:API_SECRET@CLOUD_NAME (laisser vide au début)
+        sync: false
+      # IA (format compatible OpenAI ; Gemini par défaut). Sans clé : suggestions par mots-clés.
+      - key: LLM_API_KEY # clé Google AI Studio
         sync: false
 
 databases:

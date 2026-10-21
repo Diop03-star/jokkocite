@@ -9,6 +9,8 @@ from django.core.exceptions import ValidationError
 from django.db import models
 from django.utils import timezone
 
+from communes.models import Category
+
 from .services.priority import PRIORITY_LABELS, compute_priority
 
 
@@ -53,6 +55,12 @@ class Report(models.Model):
         verbose_name="catégorie suggérée",
     )
     title = models.CharField("titre", max_length=120, blank=True)
+    # Suggestions de l'IA (jamais décisionnelles : l'agent garde la main)
+    ai_summary = models.TextField("résumé IA", blank=True)
+    ai_risk = models.CharField("risque selon l'IA", max_length=10, blank=True)
+    ai_risk_reason = models.CharField("raison du risque", max_length=160, blank=True)
+    ai_relevant = models.BooleanField("problème de l'espace public (IA)", null=True, blank=True)
+    ai_source = models.CharField("source de l'analyse", max_length=60, blank=True)
     description = models.TextField("description")
     latitude = models.FloatField()
     longitude = models.FloatField()
@@ -126,6 +134,19 @@ class Report(models.Model):
         self.priority_score = result.score
         self.priority = result.level
         return result
+
+    def apply_analysis(self, analysis):
+        """Enregistre une analyse (IA ou mots-clés) : suggestions seulement, la catégorie choisie ne change pas."""
+        self.suggested_category = (
+            Category.objects.filter(key=analysis.category_key).first() if analysis.category_key else None
+        )
+        if analysis.title:
+            self.title = analysis.title
+        self.ai_summary = analysis.summary
+        self.ai_risk = analysis.risk
+        self.ai_risk_reason = analysis.risk_reason
+        self.ai_relevant = analysis.relevant
+        self.ai_source = analysis.source
 
     def has_proof(self):
         return self.events.exclude(photo="").exclude(photo__isnull=True).exists()
