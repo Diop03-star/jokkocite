@@ -141,6 +141,19 @@ class ReportApiTests(APITestCase):
         body = str(self.client.get(f"/api/reports/{report_id}").data)
         self.assertNotIn(self.citizen.phone, body)
 
+    def test_photo_storage_failure_gives_clear_503_and_saves_nothing(self):
+        from unittest import mock
+
+        from config.cloudinary_storage import PhotoStorageError
+
+        with mock.patch(
+            "django.core.files.storage.FileSystemStorage._save", side_effect=PhotoStorageError("Invalid api_key")
+        ):
+            response = self.post_report()
+        self.assertEqual(response.status_code, 503)
+        self.assertIn("stockage des photos", response.data["detail"])
+        self.assertEqual(Report.objects.count(), 0)
+
     def test_config_is_public(self):
         self.client.force_authenticate(None)
         response = self.client.get("/api/config")

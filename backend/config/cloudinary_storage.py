@@ -9,9 +9,14 @@ import os
 from pathlib import PurePosixPath
 
 import cloudinary
+import cloudinary.exceptions
 import cloudinary.uploader
 from django.core.files.storage import Storage
 from django.utils.deconstruct import deconstructible
+
+
+class PhotoStorageError(Exception):
+    """L'envoi d'une photo vers Cloudinary a échoué."""
 
 
 @deconstructible
@@ -29,12 +34,16 @@ class CloudinaryMediaStorage(Storage):
     def _save(self, name, content):
         file = getattr(content, "file", content)
         file.seek(0)
-        result = cloudinary.uploader.upload(
-            file,
-            public_id=self._public_id(name),
-            resource_type="image",
-            overwrite=False,
-        )
+        try:
+            result = cloudinary.uploader.upload(
+                file,
+                public_id=self._public_id(name),
+                resource_type="image",
+                overwrite=False,
+            )
+        except cloudinary.exceptions.Error as error:
+            # Clé refusée, quota dépassé, Cloudinary injoignable… : message clair plutôt qu'une erreur 500.
+            raise PhotoStorageError(str(error)) from error
         return f"{result['public_id']}.{result['format']}"
 
     def url(self, name):

@@ -1,6 +1,7 @@
 from unittest import mock
 
 import cloudinary
+import cloudinary.exceptions
 from django.core.files.base import ContentFile
 from django.test import SimpleTestCase
 
@@ -49,3 +50,13 @@ class CleanCloudinaryUrlTests(SimpleTestCase):
 
         self.assertEqual(clean_cloudinary_url(None), "")
         self.assertEqual(clean_cloudinary_url("   "), "")
+
+
+class PhotoStorageErrorTests(SimpleTestCase):
+    @mock.patch("cloudinary.uploader.upload", side_effect=cloudinary.exceptions.AuthorizationRequired("Invalid api_key"))
+    def test_upload_refused_becomes_photo_storage_error(self, upload):
+        from config.cloudinary_storage import PhotoStorageError
+
+        cloudinary.config(cloud_name="demo-cloud", api_key="k", api_secret="s")
+        with self.assertRaises(PhotoStorageError):
+            CloudinaryMediaStorage().save("reports/x.jpg", ContentFile(b"image", name="x.jpg"))

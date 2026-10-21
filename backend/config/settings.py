@@ -134,6 +134,12 @@ if USE_CLOUDINARY:
             "CLOUDINARY_URL invalide : la valeur doit commencer par « cloudinary:// » "
             "(copiez la « API environment variable » du tableau de bord Cloudinary)."
         )
+    if "<" in CLOUDINARY_URL or ">" in CLOUDINARY_URL:
+        # Le tableau de bord Cloudinary affiche « <your_api_key>:<your_api_secret> » tant qu'on ne révèle pas la clé.
+        raise RuntimeError(
+            "CLOUDINARY_URL contient encore « <your_api_key> » ou « <your_api_secret> » : "
+            "remplacez-les par la vraie clé et le vrai secret (page API Keys de Cloudinary)."
+        )
     # Le SDK Cloudinary lit cette variable : on lui donne la version nettoyée.
     os.environ["CLOUDINARY_URL"] = CLOUDINARY_URL
 STORAGES = {
@@ -161,6 +167,7 @@ REST_FRAMEWORK = {
         "rest_framework.permissions.IsAuthenticated",
     ],
     "DEFAULT_FILTER_BACKENDS": ["django_filters.rest_framework.DjangoFilterBackend"],
+    "EXCEPTION_HANDLER": "config.exceptions.api_exception_handler",
     "DEFAULT_THROTTLE_RATES": {
         # 5 signalements par heure et par utilisateur (règle anti-spam)
         "reports_create": os.getenv("REPORTS_RATE", "5/hour"),
