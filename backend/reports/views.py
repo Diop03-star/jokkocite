@@ -1,3 +1,6 @@
+import os
+
+from django.conf import settings
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.shortcuts import get_object_or_404
 from rest_framework import mixins, status, viewsets
@@ -32,7 +35,15 @@ MAX_MAP_REPORTS = 500
 @permission_classes([AllowAny])
 def health(request):
     """Vérifie que l'API répond (utilisé par le front et par Render)."""
-    return Response({"status": "ok", "service": "jokkocite-api"})
+    return Response(
+        {
+            "status": "ok",
+            "service": "jokkocite-api",
+            # Fourni par Render : permet de savoir quelle version du code est en ligne.
+            "version": os.getenv("RENDER_GIT_COMMIT", "local")[:7],
+            "photos": "cloudinary" if settings.USE_CLOUDINARY else "disque",
+        }
+    )
 
 
 class ReportCreateThrottle(UserRateThrottle):
