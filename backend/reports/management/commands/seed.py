@@ -81,7 +81,7 @@ class Command(BaseCommand):
 
     @transaction.atomic
     def handle(self, *args, **options):
-        password = os.getenv("DEMO_PASSWORD", "jokko2026")
+        password = os.getenv("DEMO_PASSWORD") or "jokko2026"  # variable vide = valeur par défaut
 
         commune, _ = Commune.objects.get_or_create(name=COMMUNE_NAME)
 

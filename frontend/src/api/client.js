@@ -1,7 +1,8 @@
 // Client HTTP de l'API Django.
 // En local, VITE_API_URL est vide : Vite redirige /api vers Django (voir vite.config.js).
 
-const API_URL = (import.meta.env.VITE_API_URL || '') + '/api'
+// Le « / » final éventuel est retiré : « https://x.onrender.com/ » donnerait « //api » (erreur 404).
+const API_URL = (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '') + '/api'
 const STORAGE_KEY = 'jokkocite.session'
 
 // --- Session (jetons + profil), gardée dans le navigateur -----------------
