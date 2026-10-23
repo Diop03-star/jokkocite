@@ -59,18 +59,33 @@ class Analysis:
     risk_reason: str = ""
     relevant: bool | None = None
     source: str = KEYWORDS_SOURCE  # nom du modèle d'IA, ou « mots-clés »
+    failure: str = ""  # pourquoi l'IA n'a pas répondu (jamais de secret), vide si tout va bien
 
     @property
     def by_ai(self):
         return self.source != KEYWORDS_SOURCE
 
 
-def keyword_analysis(category_key, description, landmark=""):
+def keyword_analysis(category_key, description, landmark="", failure=""):
     """Repli sans IA : règles par mots-clés (toujours disponibles)."""
     return Analysis(
         category_key=suggest_category_key(description),
         title=generate_title(category_key, description, landmark),
+        failure=failure,
     )
+
+
+def explain_http_error(code):
+    """Traduit une erreur du fournisseur d'IA en cause compréhensible."""
+    if code in (400, 401, 403):
+        return f"clé d'IA refusée (HTTP {code}) : vérifier LLM_API_KEY"
+    if code == 404:
+        return "modèle introuvable (HTTP 404) : vérifier LLM_MODELS"
+    if code == 429:
+        return "quota gratuit atteint (HTTP 429) : réessayer plus tard"
+    if code >= 500:
+        return f"service d'IA surchargé (HTTP {code}) : réessayer dans une minute"
+    return f"erreur HTTP {code}"
 
 
 def _config():
@@ -143,9 +158,10 @@ def analyze_report(category_key, description, landmark="", photo_bytes=None):
     """
     config = _config()
     if not config["api_key"]:
-        return keyword_analysis(category_key, description, landmark)
+        return keyword_analysis(category_key, description, landmark, failure="aucune clé d'IA configurée (LLM_API_KEY)")
 
     started = time.monotonic()
+    failures = []
     for model in config["models"]:
         remaining = config["budget"] - (time.monotonic() - started)
         if remaining < 1:
@@ -157,9 +173,14 @@ def analyze_report(category_key, description, landmark="", photo_bytes=None):
             if isinstance(data, dict):
                 return _to_analysis(data, model, category_key, description, landmark)
         except urllib.error.HTTPError as error:
-            logger.warning("IA %s indisponible (HTTP %s), modèle suivant.", model, error.code)
-        except Exception as error:  # délai dépassé, réseau, JSON invalide…
-            logger.warning("IA %s en échec (%s), modèle suivant.", model, type(error).__name__)
+            failures.append(f"{model} : {explain_http_error(error.code)}")
+        except (TimeoutError, OSError) as error:  # délai dépassé, réseau
+            failures.append(f"{model} : pas de réponse à temps ({type(error).__name__})")
+        except Exception as error:  # JSON invalide…
+            failures.append(f"{model} : réponse illisible ({type(error).__name__})")
+        logger.warning("IA en échec, modèle suivant. %s", failures[-1])
 
-    logger.warning("IA indisponible : repli sur les mots-clés.")
-    return keyword_analysis(category_key, description, landmark)
+    if not failures:
+        failures.append("délai total dépassé avant d'essayer un modèle")
+    logger.warning("IA indisponible, repli sur les mots-clés : %s", " ; ".join(failures))
+    return keyword_analysis(category_key, description, landmark, failure=" ; ".join(failures))

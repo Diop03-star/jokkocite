@@ -124,7 +124,9 @@ class AgentReportViewSet(
         analysis = analyze_report(report.category.key, report.description, report.landmark, photo_bytes)
         report.apply_analysis(analysis)
         report.save()
-        return self._detail(report.pk)
+        response = self._detail(report.pk)
+        response.data["ai_failure"] = analysis.failure  # vide si l'IA a répondu
+        return response
 
     def _detail(self, pk, code=status.HTTP_200_OK):
         report = self.get_queryset().prefetch_related("events__actor").get(pk=pk)

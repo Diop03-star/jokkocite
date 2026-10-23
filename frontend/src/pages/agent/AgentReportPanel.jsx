@@ -59,7 +59,7 @@ export default function AgentReportPanel({ report, options, onSaved, initialNoti
     setErrors({})
     try {
       const updated = await api.agentAnalyze(report.id)
-      onSaved(updated, updated.ai_by_model ? t.analyzed : t.analyzedFallback)
+      onSaved(updated, updated.ai_by_model ? t.analyzed : t.analyzedFallback(updated.ai_failure))
     } catch (error) {
       setErrors({ general: error.message })
       setAnalyzing(false)

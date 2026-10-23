@@ -39,6 +39,7 @@ class AnalyzeReportTests(SimpleTestCase):
     def test_without_key_uses_keywords(self):
         analysis = analyze_report("proprete", "Une poubelle déborde", "devant l'école")
         self.assertEqual(analysis.source, KEYWORDS_SOURCE)
+        self.assertIn("aucune clé", analysis.failure)
         self.assertEqual(analysis.category_key, "proprete")
         self.assertEqual(analysis.title, "Poubelle débordante · devant l'école")
         self.assertFalse(analysis.by_ai)
@@ -79,6 +80,15 @@ class AnalyzeReportTests(SimpleTestCase):
         analysis = analyze_report("proprete", "Caniveau bouché")
         self.assertEqual(analysis.source, KEYWORDS_SOURCE)
         self.assertEqual(analysis.title, "Caniveau obstrué")
+        # La cause est expliquée, modèle par modèle
+        self.assertIn("rapide : quota gratuit atteint", analysis.failure)
+        self.assertIn("puissant : pas de réponse à temps", analysis.failure)
+
+    @mock.patch.dict(os.environ, ENV)
+    @mock.patch("urllib.request.urlopen")
+    def test_refused_key_is_explained(self, urlopen):
+        urlopen.side_effect = [http_error(403), http_error(403)]
+        self.assertIn("clé d'IA refusée", analyze_report("proprete", "Ordures").failure)
 
     @mock.patch.dict(os.environ, ENV)
     @mock.patch("urllib.request.urlopen")

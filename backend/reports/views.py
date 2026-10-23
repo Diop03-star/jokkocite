@@ -19,6 +19,7 @@ from .serializers import (
     ReportListSerializer,
     confirmed_ids_for,
 )
+from .services.ai import ai_enabled
 from .services.geo import haversine_m
 from .services.zones import ZONE_RADIUS_M
 
@@ -42,6 +43,7 @@ def health(request):
             # Fourni par Render : permet de savoir quelle version du code est en ligne.
             "version": os.getenv("RENDER_GIT_COMMIT", "local")[:7],
             "photos": "cloudinary" if settings.USE_CLOUDINARY else "disque",
+            "ia": "clé configurée" if ai_enabled() else "aucune clé",
         }
     )
 

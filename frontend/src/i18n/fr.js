@@ -171,7 +171,8 @@ export const fr = {
     reanalyze: "Réanalyser avec l'IA",
     analyzing: 'Analyse en cours…',
     analyzed: "Analyse IA mise à jour.",
-    analyzedFallback: "IA indisponible pour le moment : suggestion par mots-clés.",
+    analyzedFallback: (reason) =>
+      `IA indisponible : suggestion par mots-clés.${reason ? ` Cause : ${reason}.` : ''}`,
     suggestionCategory: (label) => `Catégorie : ${label}`,
     suggestionPriority: (label) => `Priorité ${label.toLowerCase()}`,
     edit: 'Modifier',
