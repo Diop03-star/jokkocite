@@ -152,6 +152,8 @@ class Command(BaseCommand):
         if if_empty and demo_reports.exists():
             self.stdout.write("Démo déjà présente : rien à faire.")
             return
+        # Les photos déjà envoyées (Cloudinary) sont réutilisées : la réinitialisation reste rapide.
+        self.reuse = self._existing_photos(demo_reports)
         if reset or demo_reports.exists():
             count = demo_reports.count()
             demo_reports.delete()
@@ -189,8 +191,11 @@ class Command(BaseCommand):
                 confirmations_count=confirmations,
             )
             report.apply_analysis(keyword_analysis(key, description, landmark))
-            photo = real_photo(key, index) or illustration(key, index)
-            report.photo.save(f"demo-{index}.jpg", ContentFile(photo), save=False)
+            if self.reuse.get(description, {}).get("photo"):
+                report.photo.name = self.reuse[description]["photo"]
+            else:
+                photo = real_photo(key, index) or illustration(key, index)
+                report.photo.save(f"demo-{index}.jpg", ContentFile(photo), save=False)
             report.refresh_priority(now)
             report.save()
 
@@ -206,6 +211,18 @@ class Command(BaseCommand):
             report.refresh_priority(now)
             report.save()
         return len(REPORTS)
+
+    @staticmethod
+    def _existing_photos(demo_reports):
+        """{description: {"photo": nom, "proof": nom}} des signalements de démo existants."""
+        reuse = {}
+        for report in demo_reports.prefetch_related("events"):
+            proofs = [e for e in report.events.all() if e.type == ReportEvent.Type.PROOF_ADDED and e.photo]
+            reuse[report.description] = {
+                "photo": report.photo.name,
+                "proof": proofs[0].photo.name if proofs else None,  # la preuve d'origine, pas celle d'une répétition
+            }
+        return reuse
 
     def _neighbors(self):
         neighbors = []
@@ -235,12 +252,15 @@ class Command(BaseCommand):
         if status == IN_PROGRESS:
             return
         done = resolve_after * 24
-        after = real_photo("apres", index) or illustration(report.category.key, index, after=True)
         proof = ReportEvent(
             report=report, actor=agent, type=ReportEvent.Type.PROOF_ADDED,
             comment=AGENT_NOTES[report.category.key], created_at=created_at + timedelta(hours=done - 0.5),
         )
-        proof.photo.save(f"demo-apres-{index}.jpg", ContentFile(after), save=False)
+        if self.reuse.get(report.description, {}).get("proof"):
+            proof.photo.name = self.reuse[report.description]["proof"]
+        else:
+            after = real_photo("apres", index) or illustration(report.category.key, index, after=True)
+            proof.photo.save(f"demo-apres-{index}.jpg", ContentFile(after), save=False)
         proof.save()
         event(done, actor=agent, type=ReportEvent.Type.STATUS_CHANGED, from_status=IN_PROGRESS, to_status=RESOLVED)
         if index % 2 == 0:  # la moitié des citoyens a confirmé la résolution

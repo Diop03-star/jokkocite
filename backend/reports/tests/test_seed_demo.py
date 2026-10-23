@@ -50,3 +50,19 @@ class SeedDemoTests(TestCase):
         call_command("seed_demo", "--reset", stdout=StringIO())
         self.assertEqual(Report.objects.count(), 26)
         self.assertTrue(Report.objects.filter(pk=manual.pk).exists())
+
+    def test_reset_reuses_uploaded_photos(self):
+        call_command("seed_demo", stdout=StringIO())
+        before = sorted(Report.objects.values_list("photo", flat=True))
+        call_command("seed_demo", "--reset", stdout=StringIO())
+        self.assertEqual(sorted(Report.objects.values_list("photo", flat=True)), before)
+        resolved = Report.objects.filter(status=Report.Status.RESOLVED)
+        self.assertTrue(all(r.has_proof() for r in resolved))
+
+    def test_reset_restores_states_after_a_rehearsal(self):
+        call_command("seed_demo", stdout=StringIO())
+        report = Report.objects.filter(status=Report.Status.NEW).first()
+        report.status = Report.Status.IN_PROGRESS  # modifié pendant une répétition
+        report.save()
+        call_command("seed_demo", "--reset", stdout=StringIO())
+        self.assertEqual(Report.objects.get(description=report.description).status, Report.Status.NEW)

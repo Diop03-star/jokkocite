@@ -115,6 +115,12 @@ Voir [backend/.env.example](backend/.env.example) : `DEBUG`, `SECRET_KEY`, `DATA
 | `LLM_MODELS` | Facultatif. Modèles essayés dans l'ordre (défaut : `gemini-flash-lite-latest,gemini-flash-latest`) |
 | `LLM_TIMEOUT`, `LLM_TOTAL_BUDGET` | Facultatif. Délai par modèle (8 s) et délai total (14 s) avant repli sur les mots-clés |
 
+## Scénario de démo
+
+Le déroulé minute par minute du pitch, la préparation et les plans de secours sont dans [docs/scenario-demo.md](docs/scenario-demo.md).
+
+**Réinitialiser la démo en ligne** (après une répétition) : `/admin` avec le compte administrateur, puis **Signalements**, cocher n'importe quel signalement et lancer l'action **« Réinitialiser toute la démo »**. Les signalements créés à la main ne sont pas touchés, et les photos déjà envoyées sont réutilisées.
+
 ## Données de démonstration
 
 ```bash
