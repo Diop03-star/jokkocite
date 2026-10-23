@@ -121,7 +121,14 @@ ____________________
 ## Comment l'utiliser
 
 ### Avant
-- **Saisir le questionnaire dans un outil gratuit** : **Google Forms** (simple) ou **KoboToolbox** (fonctionne **hors ligne** sur téléphone, très utilisé pour les enquêtes de terrain au Sénégal). Les chiffres sont alors calculés automatiquement.
+- **Créer le formulaire Google Forms automatiquement** avec le script [google-forms-questionnaire.gs](google-forms-questionnaire.gs) :
+  1. ouvrir https://script.google.com, puis « Nouveau projet » ;
+  2. tout effacer, coller le contenu du script, puis enregistrer ;
+  3. choisir la fonction `creerFormulaireHabitants`, cliquer sur **Exécuter** et autoriser l'accès ;
+  4. ouvrir le **journal d'exécution** : il donne le lien à partager et le lien du tableur des réponses.
+
+  Le saut automatique est déjà réglé : si la personne n'a jamais signalé (C1 = Non), elle passe directement à C5. La fonction `creerFormulaireAgents` crée le questionnaire des agents.
+- Pour enquêter **sans connexion** sur le terrain, **KoboToolbox** est une alternative gratuite très utilisée au Sénégal.
 - **Tester le questionnaire** sur 3 personnes et reformuler ce qui n'est pas compris, surtout en wolof.
 
 ### Pendant
