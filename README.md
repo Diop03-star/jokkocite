@@ -118,6 +118,7 @@ Voir [backend/.env.example](backend/.env.example) : `DEBUG`, `SECRET_KEY`, `DATA
 ## Scénario de démo
 
 Le déroulé minute par minute du pitch, la préparation et les plans de secours sont dans [docs/scenario-demo.md](docs/scenario-demo.md).
+Le questionnaire de l'enquête auprès des habitants (chiffres du pitch) est dans [docs/questionnaire-enquete.md](docs/questionnaire-enquete.md).
 
 **Réinitialiser la démo en ligne** (après une répétition) : `/admin` avec le compte administrateur, puis **Signalements**, cocher n'importe quel signalement et lancer l'action **« Réinitialiser toute la démo »**. Les signalements créés à la main ne sont pas touchés, et les photos déjà envoyées sont réutilisées.
 
