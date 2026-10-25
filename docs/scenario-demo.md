@@ -99,9 +99,9 @@
 
 **Vision** (sans la montrer) : signalement vocal en wolof, mode hors ligne, entrée par WhatsApp, autres catégories (eau, voirie). Grâce au format standard de l'IA, la mairie pourra aussi **héberger son propre modèle** pour garder les données des habitants chez elle.
 
-**Les chiffres du pitch** : les remplir avec l'enquête auprès des habitants. Ne jamais présenter les données de démo comme réelles.
-- « __ % des habitants interrogés ont déjà signalé un problème sans jamais avoir de réponse. »
-- « Un dépôt sauvage reste en moyenne __ jours avant d'être traité. »
+**Les chiffres du pitch** : tirés de l'enquête auprès des habitants, **provisoires (21 réponses au 25 octobre)**. Ne jamais présenter les données de démo comme réelles.
+- « 9 habitants sur 10 ont vu un problème près de chez eux, mais 7 sur 10 ne l'ont jamais signalé, le plus souvent parce qu'ils ne savent pas à qui s'adresser. »
+- « Quand ils signalent, 4 fois sur 6 le problème est toujours là. »
 
 ---
 

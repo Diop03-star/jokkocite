@@ -8,7 +8,7 @@
 
 **Durée** : à confirmer auprès des organisateurs. Ce texte vise **5 minutes**, avec la démo courte de [scenario-demo.md](scenario-demo.md). Si tu as 7 minutes, prends la démo complète de 4 minutes.
 
-**À faire avant le 5 novembre :** l'enquête auprès des habitants (section 5). Sans elle, les blancs `__` du texte restent vides. **Ne jamais présenter les données de démo comme réelles.**
+**À faire avant le 5 novembre :** compléter l'enquête auprès des habitants (section 5). Les chiffres du texte sont **provisoires (21 réponses au 25 octobre)** : les revérifier une fois les 30 réponses atteintes. **Ne jamais présenter les données de démo comme réelles.**
 
 ---
 
@@ -41,7 +41,9 @@
 > - l'habitant **n'a jamais de réponse**, alors il arrête de signaler ;
 > - et la mairie **n'a pas de chiffres** pour savoir où agir.
 >
-> Dans mon enquête, **__ %** des habitants interrogés ont déjà signalé un problème sans jamais avoir de retour. »
+> Dans mon enquête, **9 habitants sur 10** ont vu un problème près de chez eux, mais **7 sur 10 ne l'ont jamais signalé**, le plus souvent parce qu'ils ne savent pas à qui s'adresser. Et quand ils signalent, **4 fois sur 6 le problème est toujours là**. »
+>
+> *Provisoire : 21 réponses au 25 octobre. À revérifier à 30 réponses.*
 
 ### 3 · La solution (25 s)
 
@@ -67,7 +69,9 @@ Suivre la **version courte** de [scenario-demo.md](scenario-demo.md), section 5.
 > Pour l'agent : des dossiers clairs, avec photo, position et priorité, sans doublons.
 > Pour la mairie : des chiffres pour décider, et la confiance des habitants.
 >
-> **__ habitants** que j'ai interrogés disent qu'ils signaleraient plus souvent s'ils savaient que quelqu'un répond. »
+> Dans mon enquête, **2 habitants sur 3** ne savent pas quel service répare un lampadaire ou libère un trottoir. Avec JokkoCité, ils n'ont plus besoin de le savoir : le signalement arrive au bon service. »
+>
+> *Provisoire : 21 réponses au 25 octobre (14 sur 21). À revérifier à 30 réponses.*
 
 ### 6 · La suite (20 s)
 
@@ -87,11 +91,11 @@ Laisser le **QR code** affiché pendant les questions (voir section 4).
 
 1. **Titre** : logo JokkoCité, slogan, ton nom, « Cohorte IA · Ville de Dakar ».
 2. **L'accroche** : une seule grande photo d'un vrai problème à Dakar (prise par toi).
-3. **Le problème** : les logos ou icônes WhatsApp, téléphone, Facebook → une flèche → « ? ». Un chiffre de l'enquête.
+3. **Le problème** : les logos ou icônes WhatsApp, téléphone, Facebook → une flèche → « ? ». Un chiffre de l'enquête : « 7 habitants sur 10 n'ont jamais signalé ».
 4. **La solution** : 4 icônes : signaler → orienter → traiter → suivre. Les trois gagnants : habitant, agent, mairie.
 5. **Démo** : écran noir avec « Démo en direct » (et la vidéo de secours prête).
 6. **L'IA, utile et sous contrôle** : photo + texte → résumé, risque, catégorie. « L'IA suggère, l'agent décide. Repli automatique si l'IA est indisponible. »
-7. **L'impact et la suite** : 3 chiffres de l'enquête, puis pilote 3 mois, wolof, WhatsApp.
+7. **L'impact et la suite** : 3 chiffres de l'enquête (9 sur 10 ont vu un problème, 4 signalements sur 6 restés sans solution, 2 sur 3 ne savent pas quel service appeler), puis pilote 3 mois, wolof, WhatsApp.
 8. **Conclusion** : slogan + QR code vers https://jokkocite.vercel.app (la carte publique).
 
 Peu de texte : **une idée par diapo**, police grande, couleurs de l'application (vert `#0B6B4F`).
@@ -119,10 +123,26 @@ Objectif : **au moins 30 réponses** dans 2 ou 3 quartiers différents. Un formu
 4. Combien de temps le problème est-il resté ? *Moins d'1 semaine / 1 à 4 semaines / plus d'1 mois / toujours là*
 5. Utiliseriez-vous une application pour signaler avec une photo, si vous receviez une réponse ? *Oui / Peut-être / Non*
 
-Ces réponses remplissent les `__` du texte :
-- question 2 + 3 → « __ % ont signalé sans jamais avoir de retour » ;
-- question 4 → « la plupart des problèmes restent plus de __ » ;
-- question 5 → « __ % utiliseraient JokkoCité ».
+Le questionnaire réellement diffusé est [questionnaire-enquete.md](questionnaire-enquete.md).
+
+### Résultats provisoires (21 réponses, 24 et 25 octobre)
+
+| Résultat | Chiffre |
+|---|---|
+| Ont vu au moins un problème en 6 mois | **19 sur 21** (9 sur 10). Dépôts sauvages 13, caniveaux 12, lampadaires 9, trottoirs 7 |
+| N'ont jamais signalé | **15 sur 21** (7 sur 10) |
+| … parce qu'ils ne savent pas à qui s'adresser | **10 sur 15** (2 sur 3). « Ça ne sert à rien » : 6 |
+| Ont signalé, et le problème est toujours là | **4 sur 6**. Réglé : 2 |
+| Ne savent pas qui répare un lampadaire / libère un trottoir | **14 sur 21** (2 sur 3) |
+| Ce qui compte le plus | Anonymat 7, suivi 5, arrivée au bon service 5, photo « après » 4 |
+| Le compte par SMS ne gêne pas du tout | **16 sur 21** |
+| Canal préféré | Application ou site 10, WhatsApp 8, appel 3, vocal en wolof 0 |
+
+**Limites à connaître (et à corriger avant le 5 novembre) :**
+- **L'échantillon est surtout hors Ville de Dakar** (Kounoune, Bambilor). Seules 4 réponses viennent de Dakar même (Liberté 2, Captage, Castor, Dieuppeul). Viser une dizaine de réponses à Médina, Grand Yoff, Parcelles…
+- **Il est jeune** : 14 sur 21 ont moins de 25 ans, une seule personne a plus de 40 ans.
+- **Ne pas citer de « % qui utiliseraient JokkoCité »** : à la question E1, 8 répondent « Non », mais 4 d'entre eux préfèrent ensuite signaler par une application (E4). La question a sans doute été mal comprise.
+- **Le vocal en wolof n'est choisi par personne** ici : le garder comme vision pour les habitants plus âgés, sans l'appuyer sur l'enquête.
 
 **Bonus fort pour le jury :** rencontrer un agent ou un élu d'une commune et lui montrer l'application. Une seule phrase comme « La commune de __ est prête à tester » vaut plus que tous les chiffres.
 
@@ -155,7 +175,7 @@ Ces réponses remplissent les `__` du texte :
 > La mairie, comme pour un service municipal. Le prototype tourne aujourd'hui sur des offres gratuites. *(Chiffre le coût d'un vrai déploiement avant le 8 : serveur, stockage des photos, SMS.)*
 
 **« As-tu testé avec de vrais habitants ? »**
-> Réponds avec ton enquête : nombre de personnes, quartiers, ce qu'elles t'ont dit. Si tu as fait tester l'application à quelques habitants, dis combien et ce qu'ils ont remarqué.
+> J'ai interrogé **21 habitants** (à mettre à jour), surtout à Kounoune, Bambilor et dans quelques quartiers de Dakar. Ce qu'ils m'ont dit : la plupart ne signalent pas parce qu'ils ne savent pas à qui s'adresser, et ce qui compte le plus pour eux, c'est que leur nom ne soit jamais affiché, puis de suivre leur signalement. C'est pour ça que la carte publique est anonyme et que chaque dossier a un statut. *(Si tu as fait tester l'application à quelques habitants, ajoute combien et ce qu'ils ont remarqué.)*
 
 **« Que ferais-tu avec le prix ? »**
 > Un pilote de trois mois dans une commune : formation des agents, hébergement, SMS réels, et la mesure du délai de traitement avant et après.
@@ -164,7 +184,9 @@ Ces réponses remplissent les `__` du texte :
 
 ## 7. Les répétitions
 
-- [ ] Remplir l'accroche avec ta vraie histoire et les `__` avec l'enquête.
+- [ ] Remplir l'accroche avec ta vraie histoire.
+- [x] Remplir les chiffres avec l'enquête (provisoire, 21 réponses).
+- [ ] Revérifier les chiffres à 30 réponses, avec plus de réponses à Dakar même.
 - [ ] Chronométrer : **5 min au maximum**, démo comprise. Couper du texte, jamais la démo.
 - [ ] Répéter **5 fois à voix haute**, dont 2 devant quelqu'un qui ne connaît pas le projet. Demande-lui : « Qu'as-tu retenu ? »
 - [ ] Se faire poser les questions de la section 6 par quelqu'un, sans regarder les réponses.
