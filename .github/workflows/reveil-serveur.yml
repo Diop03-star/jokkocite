@@ -1,0 +1,18 @@
+# Garde le serveur Render éveillé pendant le hackathon.
+# L'offre gratuite s'endort après 15 min sans visite (environ 1 min de réveil) :
+# le jury évalue les projets sans nous le dimanche 8 nov. au matin.
+# Heures en UTC (= heure de Dakar). Actif du 5 au 9 novembre seulement.
+name: Réveil du serveur
+
+on:
+  schedule:
+    - cron: "*/10 * 5-9 11 *"
+  workflow_dispatch: # bouton « Run workflow » pour tester à la main
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Appeler /api/health
+        run: curl --fail --silent --show-error --retry 3 --retry-delay 10 --max-time 120 https://jokkocite-api.onrender.com/api/health
