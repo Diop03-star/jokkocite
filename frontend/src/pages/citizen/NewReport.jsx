@@ -34,20 +34,38 @@ export default function NewReport() {
 
   // --- Position GPS ---------------------------------------------------------
   const locate = useCallback(() => {
+    // Le navigateur refuse le GPS hors HTTPS (ex. serveur de dev ouvert via http://192.168…).
+    if (!window.isSecureContext) {
+      setGps({ status: 'error', reason: 'insecure' })
+      return
+    }
     if (!navigator.geolocation) {
-      setGps({ status: 'error' })
+      setGps({ status: 'error', reason: 'unsupported' })
       return
     }
     setGps({ status: 'locating' })
+    const onSuccess = ({ coords }) =>
+      setGps({
+        status: 'located',
+        lat: coords.latitude,
+        lng: coords.longitude,
+        accuracy: Math.round(coords.accuracy),
+      })
+    const reasons = { 1: 'denied', 2: 'unavailable', 3: 'timeout' }
     navigator.geolocation.getCurrentPosition(
-      ({ coords }) =>
-        setGps({
-          status: 'located',
-          lat: coords.latitude,
-          lng: coords.longitude,
-          accuracy: Math.round(coords.accuracy),
-        }),
-      () => setGps({ status: 'error' }),
+      onSuccess,
+      (error) => {
+        if (error.code === error.PERMISSION_DENIED) {
+          setGps({ status: 'error', reason: 'denied' })
+          return
+        }
+        // Le GPS précis échoue souvent en intérieur : second essai avec le Wi-Fi et le réseau.
+        navigator.geolocation.getCurrentPosition(
+          onSuccess,
+          (retryError) => setGps({ status: 'error', reason: reasons[retryError.code] ?? 'unavailable' }),
+          { enableHighAccuracy: false, timeout: 20000, maximumAge: 300000 },
+        )
+      },
       { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 },
     )
   }, [])
@@ -111,7 +129,8 @@ export default function NewReport() {
   if (pin) positionLabel = t.pinMoved
   else if (gps.status === 'ok') positionLabel = t.located(gps.accuracy)
   else if (gps.status === 'outside') positionLabel = t.locationOutside
-  else if (gps.status === 'error') positionLabel = neighborhood ? t.locationFallback : t.chooseNeighborhood
+  else if (gps.status === 'error')
+    positionLabel = `${t.gpsErrors[gps.reason] ?? t.gpsErrors.unavailable} ${neighborhood ? t.locationFallback : t.chooseNeighborhood}`
 
   // --- Anti-doublon : un signalement proche de même catégorie existe-t-il déjà ? ------
   useEffect(() => {
