@@ -7,6 +7,7 @@ from django.test import TestCase, override_settings
 
 from accounts.models import User
 from communes.models import Category
+from reports.management.commands.seed_demo import PHOTOS_DIR, REPORT_PHOTOS
 from reports.models import Confirmation, Report
 from reports.services.zones import find_zones
 
@@ -51,11 +52,17 @@ class SeedDemoTests(TestCase):
         self.assertEqual(Report.objects.count(), 26)
         self.assertTrue(Report.objects.filter(pk=manual.pk).exists())
 
+    def test_tilene_report_uses_the_real_photo(self):
+        call_command("seed_demo", stdout=StringIO())
+        report = Report.objects.get(description__in=REPORT_PHOTOS)
+        self.assertEqual(report.photo.read(), (PHOTOS_DIR / "signalements" / "tilene.jpg").read_bytes())
+
     def test_reset_reuses_uploaded_photos(self):
         call_command("seed_demo", stdout=StringIO())
-        before = sorted(Report.objects.values_list("photo", flat=True))
+        generated = Report.objects.exclude(description__in=REPORT_PHOTOS)  # les vraies photos sont renvoyées
+        before = sorted(generated.values_list("photo", flat=True))
         call_command("seed_demo", "--reset", stdout=StringIO())
-        self.assertEqual(sorted(Report.objects.values_list("photo", flat=True)), before)
+        self.assertEqual(sorted(generated.values_list("photo", flat=True)), before)
         resolved = Report.objects.filter(status=Report.Status.RESOLVED)
         self.assertTrue(all(r.has_proof() for r in resolved))
 

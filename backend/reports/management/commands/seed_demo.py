@@ -10,7 +10,8 @@ Contenu : ~25 signalements dans de vrais quartiers, dont une zone de 6 signaleme
 
 Photos : illustrations générées, marquées « Illustration de démonstration ». Pour utiliser de vraies photos,
 déposez des fichiers .jpg dans backend/demo_photos/<categorie>/ (proprete, eclairage, voie) et, pour les
-photos « après », dans backend/demo_photos/apres/.
+photos « après », dans backend/demo_photos/apres/. Une photo propre à un signalement se déclare dans
+REPORT_PHOTOS (fichier dans backend/demo_photos/signalements/).
 Aucune analyse IA n'est inventée : les suggestions viennent des mots-clés ; l'agent peut cliquer sur
 « Réanalyser avec l'IA » pendant la démo.
 """
@@ -72,6 +73,12 @@ REPORTS = [
     ("voie", "Étals qui bloquent le passage des piétons", "marché", "HLM", 0, 0, 6, RESOLVED, 2, 2),
     ("proprete", "Poubelle débordante devant la clinique", "devant la clinique", "Fann", 0, 0, 25, RESOLVED, 3, 4),
 ]
+
+# Vraie photo attachée à un signalement précis (dans backend/demo_photos/signalements/).
+# Elle est toujours renvoyée à la réinitialisation, pour qu'un remplacement soit bien pris en compte.
+REPORT_PHOTOS = {
+    "Grand dépôt sauvage d'ordures qui bloque l'entrée du marché": "tilene.jpg",
+}
 
 AGENT_NOTES = {
     "proprete": "Dépôt enlevé et zone nettoyée par l'équipe de propreté.",
@@ -191,7 +198,10 @@ class Command(BaseCommand):
                 confirmations_count=confirmations,
             )
             report.apply_analysis(keyword_analysis(key, description, landmark))
-            if self.reuse.get(description, {}).get("photo"):
+            specific = PHOTOS_DIR / "signalements" / REPORT_PHOTOS.get(description, "")
+            if description in REPORT_PHOTOS and specific.is_file():
+                report.photo.save(f"demo-{index}.jpg", ContentFile(specific.read_bytes()), save=False)
+            elif self.reuse.get(description, {}).get("photo"):
                 report.photo.name = self.reuse[description]["photo"]
             else:
                 photo = real_photo(key, index) or illustration(key, index)
