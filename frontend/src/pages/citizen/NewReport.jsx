@@ -7,7 +7,7 @@ import ConfirmButton from '../../components/ConfirmButton'
 import Field from '../../components/Field'
 import PositionPicker from '../../components/map/PositionPicker'
 import { fr } from '../../i18n/fr'
-import { haversine, isInBbox, nearestNeighborhood } from '../../utils/geo'
+import { DAKAR, haversine, isInBbox, nearestNeighborhood } from '../../utils/geo'
 import { compressPhoto } from '../../utils/photo'
 
 const t = fr.newReport
@@ -128,7 +128,8 @@ export default function NewReport() {
   let positionLabel = t.locating
   if (pin) positionLabel = t.pinMoved
   else if (gps.status === 'ok') positionLabel = t.located(gps.accuracy)
-  else if (gps.status === 'outside') positionLabel = t.locationOutside
+  else if (gps.status === 'outside')
+    positionLabel = t.locationOutside(Math.round(haversine(gps.lat, gps.lng, ...DAKAR) / 1000), gps.accuracy)
   else if (gps.status === 'error')
     positionLabel = `${t.gpsErrors[gps.reason] ?? t.gpsErrors.unavailable} ${neighborhood ? t.locationFallback : t.chooseNeighborhood}`
 

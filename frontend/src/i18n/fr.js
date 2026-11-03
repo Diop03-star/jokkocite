@@ -99,7 +99,8 @@ export const fr = {
       insecure: 'Le GPS ne fonctionne que sur une adresse https:// (pas http://).',
       unsupported: 'Ce navigateur ne donne pas accès au GPS : essayez Chrome ou Safari.',
     },
-    locationOutside: 'Vous semblez hors de la commune : la position du quartier sera utilisée.',
+    locationOutside: (km, accuracy) =>
+      `Position détectée à ${km} km de Dakar (± ${accuracy} m), hors de la zone couverte : la position du quartier sera utilisée.`,
     retryLocation: 'Réessayer le GPS',
     pinMoved: 'Position ajustée à la main',
     chooseNeighborhood: 'Choisissez votre quartier.',

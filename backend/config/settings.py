@@ -207,10 +207,11 @@ LOGGING = {
 }
 
 # Zone de la commune : les coordonnées d'un signalement doivent tomber dedans.
-# Par défaut, un rectangle qui couvre la région de Dakar.
+# Par défaut, un rectangle qui couvre toute la région de Dakar avec une marge
+# (Rufisque, Diamniadio, Sébikotane, Bambilor compris).
 COMMUNE_BBOX = {
-    "min_lat": float(os.getenv("COMMUNE_MIN_LAT", "14.60")),
-    "max_lat": float(os.getenv("COMMUNE_MAX_LAT", "14.85")),
-    "min_lng": float(os.getenv("COMMUNE_MIN_LNG", "-17.55")),
-    "max_lng": float(os.getenv("COMMUNE_MAX_LNG", "-17.25")),
+    "min_lat": float(os.getenv("COMMUNE_MIN_LAT", "14.45")),
+    "max_lat": float(os.getenv("COMMUNE_MAX_LAT", "14.95")),
+    "min_lng": float(os.getenv("COMMUNE_MIN_LNG", "-17.60")),
+    "max_lng": float(os.getenv("COMMUNE_MAX_LNG", "-16.95")),
 }
