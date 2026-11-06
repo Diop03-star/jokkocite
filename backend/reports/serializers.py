@@ -70,6 +70,23 @@ class ReportCreateSerializer(serializers.ModelSerializer):
         return report
 
 
+class CitizenResolveSerializer(serializers.Serializer):
+    """Photo de preuve envoyée par l'habitant qui s'est occupé du problème."""
+
+    proof_photo = serializers.ImageField(
+        error_messages={
+            "required": "La photo de preuve est obligatoire.",
+            "invalid_image": "Le fichier n'est pas une image.",
+        }
+    )
+    comment = serializers.CharField(max_length=500, required=False, allow_blank=True)
+
+    def validate_proof_photo(self, photo):
+        if photo.size > MAX_PHOTO_BYTES:
+            raise serializers.ValidationError("Photo trop lourde (5 Mo maximum).")
+        return photo
+
+
 class ReportEventSerializer(serializers.ModelSerializer):
     type_label = serializers.CharField(source="get_type_display", read_only=True)
     # Côté citoyen on n'expose pas l'identité de l'agent, seulement « Mairie » ou « Vous ».
@@ -139,8 +156,15 @@ class PublicReportSerializer(serializers.ModelSerializer):
             "confirmations_count",
             "confirmed_by_me",
             "is_mine",
+            "claimed",
+            "resolved_by_citizen",
             "created_at",
         ]
+
+    claimed = serializers.SerializerMethodField()
+
+    def get_claimed(self, report):
+        return report.active_claimer_id() is not None
 
     def get_confirmed_by_me(self, report):
         return report.pk in self.context.get("confirmed_ids", set())
@@ -159,6 +183,9 @@ class ReportDetailSerializer(ReportListSerializer):
     is_mine = serializers.SerializerMethodField()
     confirmed_by_me = serializers.SerializerMethodField()
     citizen_confirmed_resolution = serializers.SerializerMethodField()
+    citizen_action_allowed = serializers.BooleanField(read_only=True)
+    claim = serializers.SerializerMethodField()
+    citizen_note = serializers.SerializerMethodField()
 
     class Meta(ReportListSerializer.Meta):
         fields = ReportListSerializer.Meta.fields + [
@@ -171,11 +198,30 @@ class ReportDetailSerializer(ReportListSerializer):
             "is_mine",
             "confirmed_by_me",
             "citizen_confirmed_resolution",
+            "citizen_action_allowed",
+            "claim",
+            "resolved_by_citizen",
+            "citizen_note",
         ]
 
     def _user(self):
         user = getattr(self.context.get("request"), "user", None)
         return user if user and user.is_authenticated else None
+
+    def get_claim(self, report):
+        """« Je m'en occupe » en cours : jamais le nom de l'habitant, seulement l'échéance."""
+        claimer = report.active_claimer_id()
+        if not claimer:
+            return None
+        user = self._user()
+        return {"until": report.claimed_until, "by_me": bool(user and user.pk == claimer)}
+
+    def get_citizen_note(self, report):
+        """Mot laissé par l'habitant qui a réglé le problème lui-même."""
+        if not report.resolved_by_citizen:
+            return None
+        event = next((e for e in reversed(report.events.all()) if e.type == ReportEvent.Type.CITIZEN_PROOF_ADDED), None)
+        return event.comment or None if event else None
 
     def get_agent_note(self, report):
         """Dernier commentaire de la mairie (« Note de l'agent »)."""

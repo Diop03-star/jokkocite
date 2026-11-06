@@ -6,7 +6,7 @@ from pathlib import Path
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
-from django.db import models
+from django.db import models, transaction
 from django.utils import timezone
 
 from communes.models import Category
@@ -26,6 +26,12 @@ def report_photo_path(instance, filename):
 
 def proof_photo_path(instance, filename):
     return _random_name("proofs", filename)
+
+
+# « Je m'en occupe » : seuls les petits problèmes sans danger peuvent être réglés par les habitants
+# (jamais l'éclairage ni les équipements électriques).
+CITIZEN_ACTION_CATEGORIES = ("proprete",)
+CLAIM_DURATION = timedelta(hours=48)
 
 
 class Report(models.Model):
@@ -96,6 +102,18 @@ class Report(models.Model):
     )
     confirmations_count = models.PositiveIntegerField("confirmations", default=0)
 
+    # « Je m'en occupe » : ne bloque jamais la mairie et expire seule (claimed_until).
+    claimed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="claimed_reports",
+        verbose_name="pris en charge par",
+    )
+    claimed_until = models.DateTimeField("prise en charge jusqu'au", null=True, blank=True)
+    resolved_by_citizen = models.BooleanField("réglé par un habitant", default=False)
+
     created_at = models.DateTimeField(default=timezone.now)
     updated_at = models.DateTimeField(auto_now=True)
     due_at = models.DateTimeField("échéance", null=True, blank=True)
@@ -164,6 +182,10 @@ class Report(models.Model):
         old_status = self.status
         self.status = new_status
         self.resolved_at = timezone.now() if new_status == self.Status.RESOLVED else None
+        if new_status == self.Status.RESOLVED:
+            self._clear_claim()
+        else:
+            self.resolved_by_citizen = False
         self.refresh_priority()
         self.save()
         return self.events.create(
@@ -173,6 +195,67 @@ class Report(models.Model):
             to_status=new_status,
             comment=comment,
         )
+
+    # --- « Je m'en occupe » : un habitant règle lui-même un petit problème ------
+
+    @property
+    def citizen_action_allowed(self):
+        return self.category.key in CITIZEN_ACTION_CATEGORIES and self.status != self.Status.RESOLVED
+
+    def active_claimer_id(self, now=None):
+        """L'habitant qui s'en occupe, tant que sa prise en charge n'a pas expiré."""
+        if self.claimed_by_id and self.claimed_until and self.claimed_until > (now or timezone.now()):
+            return self.claimed_by_id
+        return None
+
+    def _clear_claim(self):
+        self.claimed_by = None
+        self.claimed_until = None
+
+    def claim(self, user):
+        """
+        « Je m'en occupe » : 48 h pour envoyer la photo de preuve.
+        Le dossier reste dans la liste de la mairie : rien n'est bloqué si l'habitant n'agit pas.
+        """
+        if user.is_municipal:
+            raise ValidationError("Les agents traitent ce dossier depuis l'espace mairie.")
+        if not self.citizen_action_allowed:
+            raise ValidationError("Ce problème doit être traité par les services de la mairie.")
+        claimer = self.active_claimer_id()
+        if claimer == user.pk:
+            return None
+        if claimer:
+            raise ValidationError("Un habitant s'en occupe déjà.")
+        now = timezone.now()
+        if Report.objects.filter(claimed_by=user, claimed_until__gt=now).exclude(pk=self.pk).exists():
+            raise ValidationError("Vous vous occupez déjà d'un autre problème : terminez-le d'abord.")
+        self.claimed_by = user
+        self.claimed_until = now + CLAIM_DURATION
+        self.save(update_fields=["claimed_by", "claimed_until", "updated_at"])
+        return self.events.create(actor=user, type=ReportEvent.Type.CITIZEN_CLAIMED)
+
+    def release_claim(self, user):
+        if self.active_claimer_id() != user.pk:
+            return None
+        self._clear_claim()
+        self.save(update_fields=["claimed_by", "claimed_until", "updated_at"])
+        return self.events.create(actor=user, type=ReportEvent.Type.CITIZEN_RELEASED)
+
+    @transaction.atomic
+    def citizen_resolve(self, user, photo, comment=""):
+        """L'habitant qui s'en occupe envoie sa photo de preuve : le dossier passe à « Réglé »."""
+        if self.status == self.Status.RESOLVED:
+            raise ValidationError("Ce problème est déjà réglé.")
+        if self.active_claimer_id() != user.pk:
+            raise ValidationError("Cliquez d'abord sur « Je m'en occupe » (valable 48 h).")
+        if not photo:
+            raise ValidationError("La photo de preuve est obligatoire.")
+        self.events.create(
+            actor=user, type=ReportEvent.Type.CITIZEN_PROOF_ADDED, comment=(comment or "").strip(), photo=photo
+        )
+        self.change_status(self.Status.RESOLVED, user)
+        self.resolved_by_citizen = True
+        self.save(update_fields=["resolved_by_citizen", "updated_at"])
 
     def _add_to_confirmations(self, delta):
         """+1 / −1 calculé par la base : correct même si deux personnes confirment en même temps."""
@@ -219,6 +302,7 @@ class Report(models.Model):
         old_status = self.status
         self.status = self.Status.IN_PROGRESS
         self.resolved_at = None
+        self.resolved_by_citizen = False
         self.refresh_priority()
         self.save()
         return self.events.create(
@@ -278,6 +362,9 @@ class ReportEvent(models.Model):
         PROOF_ADDED = "proof_added", "Photo de preuve"
         REOPENED = "reopened", "Rouvert par le citoyen"
         CITIZEN_CONFIRMED_RESOLVED = "citizen_confirmed_resolved", "Résolution confirmée par le citoyen"
+        CITIZEN_CLAIMED = "citizen_claimed", "Pris en charge par un habitant"
+        CITIZEN_RELEASED = "citizen_released", "Prise en charge abandonnée"
+        CITIZEN_PROOF_ADDED = "citizen_proof_added", "Réglé par un habitant (photo de preuve)"
 
     report = models.ForeignKey(Report, on_delete=models.CASCADE, related_name="events")
     actor = models.ForeignKey(

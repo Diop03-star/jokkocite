@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { api } from '../../api/client'
 import { useAuth } from '../../auth/AuthContext'
 import { PublicStatusBadge } from '../../components/Badges'
+import CitizenAction from '../../components/CitizenAction'
 import ConfirmButton from '../../components/ConfirmButton'
 import { fr } from '../../i18n/fr'
 
@@ -131,6 +132,22 @@ export default function ReportDetail() {
         </ol>
       </section>
 
+      {report.resolved_by_citizen && report.status === 'resolved' && (
+        <section className="card">
+          <p className="alert alert-success" style={{ margin: report.citizen_note ? '0 0 10px' : 0 }}>
+            {t.resolvedByCitizen}
+          </p>
+          {report.citizen_note && (
+            <>
+              <p className="field-label" style={{ margin: '0 0 6px' }}>
+                {t.citizenNote}
+              </p>
+              <p style={{ margin: 0 }}>{report.citizen_note}</p>
+            </>
+          )}
+        </section>
+      )}
+
       {report.agent_note && (
         <section className="card">
           <p className="field-label" style={{ margin: '0 0 6px' }}>
@@ -146,6 +163,8 @@ export default function ReportDetail() {
         </p>
         <p style={{ margin: 0 }}>{report.description}</p>
       </section>
+
+      <CitizenAction report={report} onChange={setReport} />
 
       {notice && (
         <p className="alert alert-success" role="status">

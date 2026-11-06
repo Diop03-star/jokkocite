@@ -55,6 +55,7 @@ class AgentReportListSerializer(serializers.ModelSerializer):
     service = ServiceSerializer(source="assigned_service", read_only=True)
     status_label = serializers.CharField(source="get_status_display", read_only=True)
     is_overdue = serializers.BooleanField(read_only=True)
+    citizen_claim = serializers.SerializerMethodField()
 
     class Meta:
         model = Report
@@ -70,11 +71,19 @@ class AgentReportListSerializer(serializers.ModelSerializer):
             "priority_score",
             "confirmations_count",
             "is_overdue",
+            "citizen_claim",
+            "resolved_by_citizen",
             "latitude",
             "longitude",
             "created_at",
             "due_at",
         ]
+
+    def get_citizen_claim(self, report):
+        """Un habitant s'en occupe (la mairie peut quand même intervenir)."""
+        if not report.active_claimer_id():
+            return None
+        return {"until": report.claimed_until, "by": report.claimed_by.full_name}
 
 
 class AgentReportDetailSerializer(AgentReportListSerializer):

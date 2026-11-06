@@ -71,7 +71,7 @@ class AgentReportViewSet(
 
     def get_queryset(self):
         queryset = Report.objects.select_related(
-            "category", "neighborhood", "assigned_service", "assigned_agent", "reporter", "suggested_category"
+            "category", "neighborhood", "assigned_service", "assigned_agent", "reporter", "suggested_category", "claimed_by"
         )
         if self.action == "retrieve":
             queryset = queryset.prefetch_related("events__actor")

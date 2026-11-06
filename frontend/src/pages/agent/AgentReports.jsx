@@ -171,6 +171,8 @@ export default function AgentReports() {
                       <div className="row-sub">
                         {[report.category.short_label, report.neighborhood].filter(Boolean).join(' · ')}
                         {report.is_overdue && <span className="overdue"> · ⏱ {t.overdue}</span>}
+                        {report.citizen_claim && <span> · {t.citizenClaim}</span>}
+                        {report.resolved_by_citizen && report.status === 'resolved' && <span> · {t.resolvedByCitizen}</span>}
                       </div>
                     </td>
                     <td>{report.confirmations_count}</td>

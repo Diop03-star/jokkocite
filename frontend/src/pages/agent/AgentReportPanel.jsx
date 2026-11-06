@@ -114,6 +114,23 @@ export default function AgentReportPanel({ report, options, onSaved, initialNoti
         <br />
         {t.due(formatDateTime(report.due_at))}
         {report.is_overdue && <span className="overdue"> · ⏱ {t.overdue}</span>}
+        {report.citizen_claim && (
+          <>
+            <br />
+            <strong>
+              {t.citizenClaimDetail(
+                report.citizen_claim.by,
+                new Date(report.citizen_claim.until).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }),
+              )}
+            </strong>
+          </>
+        )}
+        {report.resolved_by_citizen && report.status === 'resolved' && (
+          <>
+            <br />
+            <strong>{t.resolvedByCitizen}</strong>
+          </>
+        )}
       </p>
 
       <a href={report.photo} target="_blank" rel="noreferrer">

@@ -127,6 +127,9 @@ export const api = {
   confirm: (id) => apiFetch(`/reports/${id}/confirm`, { method: 'POST' }),
   unconfirm: (id) => apiFetch(`/reports/${id}/confirm`, { method: 'DELETE' }),
   feedback: (id, resolved) => apiFetch(`/reports/${id}/feedback`, { method: 'POST', body: { resolved } }),
+  claim: (id) => apiFetch(`/reports/${id}/claim`, { method: 'POST' }),
+  releaseClaim: (id) => apiFetch(`/reports/${id}/claim`, { method: 'DELETE' }),
+  citizenResolve: (id, formData) => apiFetch(`/reports/${id}/resolve`, { method: 'POST', body: formData }),
 
   // Carte publique (sans compte)
   publicReports: (filters = {}) => apiFetch(`/public/reports${toQuery(filters)}`),

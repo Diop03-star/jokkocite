@@ -13,6 +13,7 @@ from rest_framework.throttling import UserRateThrottle
 from .models import Report
 from .permissions import IsPhoneVerified, IsReporterOrMunicipal
 from .serializers import (
+    CitizenResolveSerializer,
     PublicReportSerializer,
     ReportCreateSerializer,
     ReportDetailSerializer,
@@ -62,13 +63,15 @@ class ReportViewSet(mixins.CreateModelMixin, mixins.RetrieveModelMixin, viewsets
     GET  /reports/nearby    signalements proches non réglés (anti-doublon) ?lat&lng&category
     POST/DELETE /reports/{id}/confirm   « Je confirme » / retirer ma confirmation
     POST /reports/{id}/feedback         {"resolved": true|false} : « c'est réglé » / « Toujours là »
+    POST/DELETE /reports/{id}/claim     « Je m'en occupe » (48 h) / abandonner
+    POST /reports/{id}/resolve          photo de preuve de l'habitant (multipart : proof_photo, comment)
     """
 
     lookup_value_regex = r"\d+"
     queryset = Report.objects.select_related("category", "neighborhood").prefetch_related("events__actor")
 
     def get_permissions(self):
-        if self.action in ("create", "confirm", "feedback"):
+        if self.action in ("create", "confirm", "feedback", "claim", "citizen_resolve"):
             return [IsPhoneVerified()]
         if self.action == "nearby":
             return [AllowAny()]
@@ -149,6 +152,34 @@ class ReportViewSet(mixins.CreateModelMixin, mixins.RetrieveModelMixin, viewsets
             report.citizen_feedback(request.user, resolved)
         except DjangoValidationError as error:
             raise ValidationError({"detail": error.messages[0]})
+        return self._detail(report)
+
+    @action(detail=True, methods=["post", "delete"])
+    def claim(self, request, pk=None):
+        report = get_object_or_404(Report.objects.select_related("category"), pk=pk)
+        try:
+            if request.method == "POST":
+                report.claim(request.user)
+            else:
+                report.release_claim(request.user)
+        except DjangoValidationError as error:
+            raise ValidationError({"detail": error.messages[0]})
+        return self._detail(report)
+
+    @action(detail=True, methods=["post"], url_path="resolve")
+    def citizen_resolve(self, request, pk=None):
+        report = get_object_or_404(Report.objects.select_related("category"), pk=pk)
+        serializer = CitizenResolveSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        try:
+            report.citizen_resolve(
+                request.user, serializer.validated_data["proof_photo"], serializer.validated_data.get("comment", "")
+            )
+        except DjangoValidationError as error:
+            raise ValidationError({"detail": error.messages[0]})
+        return self._detail(report)
+
+    def _detail(self, report):
         report = self.get_queryset().get(pk=report.pk)
         return Response(ReportDetailSerializer(report, context=self.get_serializer_context()).data)
 
