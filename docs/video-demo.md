@@ -4,7 +4,7 @@
 
 **Deux usages :** la soumission du 7 novembre (lien Google Drive, avant 20 h) et la vidéo de secours du 8 novembre.
 
-**Durée : 1 min 30 au maximum.** MP4, 1080p, format 16:9.
+**Durée : 1 min 30 au maximum.** MP4, 1080p, format 16:9. **Voix off en français, sous-titres en anglais.** La vidéo finit par un appel au vote du public.
 
 **Méthode :** filmer les écrans **sans parler**, puis ajouter la **voix off** au montage dans Clipchamp. Environ 2 mots par seconde : le texte ci-dessous fait environ 150 mots.
 
@@ -27,11 +27,11 @@
 | # | Temps | Écran | Ce qu'on filme | Voix |
 |---|---|---|---|---|
 | 1 | 0:00 – 0:12 | Téléphone | Carte publique → pastille du marché Tilène → **« Je confirme · 14 »** | A |
-| 2 | 0:12 – 0:35 | Téléphone | **« Signaler en photo »** → photo → l'IA remplit titre, catégorie et description → Envoyer → écran « Merci, c'est envoyé » | B |
-| 3 | 0:35 – 0:52 | PC | Liste de l'agent SONAGED → ouvrir le dossier → encadré **« ✦ Analyse IA »** (résumé, risque, priorité) | C |
-| 4 | 0:52 – 1:08 | PC | « En cours » → « Réglé » **refusé sans preuve** → « + Photo de preuve » (`apres.jpg`) → Enregistrer | D |
-| 5 | 1:08 – 1:22 | Téléphone | « Mes signalements » → **avant / après** → « Confirmer : c'est réglé » | E |
-| 6 | 1:22 – 1:30 | PC, puis titre | Tableau de bord (2 s), puis carton final : slogan + `jokkocite.vercel.app` | F |
+| 2 | 0:12 – 0:32 | Téléphone | **« Signaler en photo »** → photo → l'IA remplit titre, catégorie et description → Envoyer → écran « Merci, c'est envoyé » | B |
+| 3 | 0:32 – 0:49 | PC | Liste de l'agent SONAGED → ouvrir le dossier → encadré **« ✦ Analyse IA »** (résumé, risque, priorité) | C |
+| 4 | 0:49 – 1:05 | PC | « En cours » → « Réglé » **refusé sans preuve** → « + Photo de preuve » (`apres.jpg`) → Enregistrer | D |
+| 5 | 1:05 – 1:19 | Téléphone | « Mes signalements » → **avant / après** → « Confirmer : c'est réglé » | E |
+| 6 | 1:19 – 1:30 | PC, puis titre | Tableau de bord (4 s), puis carton final : slogan, **« Le 8 novembre, votez JokkoCité ! »**, `jokkocite.vercel.app` | F |
 
 **Astuces :**
 - Plan 2 : vitesse normale quand l'IA remplit le formulaire, c'est le moment fort. Le reste peut être **accéléré ×2**.
@@ -46,7 +46,7 @@
 **A · La carte (12 s)**
 > « Voici JokkoCité. Sur la carte, chaque habitant voit ce qui est déjà signalé. Au lieu de créer un doublon, il confirme : quatorze voisins, une seule demande. »
 
-**B · Signaler (23 s)**
+**B · Signaler (20 s)**
 > « Signaler, c'est une photo. L'IA la regarde, et propose le titre, la catégorie et la description. L'habitant vérifie, et il envoie. Le dossier part directement à la bonne structure : ici, des ordures, donc la SONAGED. »
 
 **C · L'agent (17 s)**
@@ -58,8 +58,8 @@
 **E · L'habitant valide (14 s)**
 > « L'habitant voit l'avant et l'après. *(3 s de silence)* C'est lui qui confirme que c'est réglé. »
 
-**F · Fin (8 s)**
-> « Et la Ville voit où ça bloque, quartier par quartier. JokkoCité : un problème signalé, le bon service alerté, une solution suivie. »
+**F · Fin et appel au vote (11 s)**
+> « Et la Ville voit où ça bloque. *(le carton final apparaît)* JokkoCité : un problème signalé, le bon service alerté, une solution suivie. *(courte pause, avec le sourire)* Le 8 novembre, votez JokkoCité ! »
 
 ---
 
