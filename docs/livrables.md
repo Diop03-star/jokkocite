@@ -8,7 +8,7 @@ AI Cohort · De l'idée au marché · Ville de Dakar · 7 novembre 2026
 |---|---|
 | **Démo en ligne** | https://jokkocite.vercel.app |
 | **API (santé)** | https://jokkocite-api.onrender.com/api/health |
-| **Porteur** | [Prénom Nom], développeur solo |
+| **Porteur** | El Hadji Ibrahima Diop, développeur solo |
 
 > Le serveur gratuit s'endort après 15 minutes sans visite. Le premier chargement peut prendre **environ 1 minute**, ensuite l'application est rapide.
 
