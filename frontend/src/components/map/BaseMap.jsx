@@ -30,8 +30,15 @@ function FitPoints({ points }) {
   const ready = points.length > 0
   useEffect(() => {
     if (!ready) return
-    if (points.length === 1) map.setView(points[0], 16)
-    else map.fitBounds(points, { padding: [40, 40], maxZoom: 16 })
+    // La carte peut être créée avant que son cadre ait sa vraie taille : sans
+    // `invalidateSize`, Leaflet calcule le zoom sur un cadre vide et zoome au maximum.
+    const fit = () => {
+      map.invalidateSize()
+      if (points.length === 1) map.setView(points[0], 16)
+      else map.fitBounds(points, { padding: [40, 40], maxZoom: 16 })
+    }
+    const frame = requestAnimationFrame(fit)
+    return () => cancelAnimationFrame(frame)
     // Volontairement une seule fois : on ne recadre pas à chaque filtre ou clic.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, map])
