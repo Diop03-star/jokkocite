@@ -2,11 +2,21 @@
 
 > « Un problème signalé. Le bon service alerté. Une solution suivie. »
 
+**Il y a deux pitchs :** celui de **qualification** pour être finaliste ([pitch-qualification.md](pitch-qualification.md)), centré sur le produit qui marche, puis celui de la **finale** (ce document), devant le jury et le public qui vote.
+
 **Deux publics, deux objectifs :**
 - **Le jury** veut un produit qui marche, un problème concret de Dakar, un usage réel de l'IA et un impact social mesurable.
 - **Le public** vote pour ce qu'il a compris et retenu. Il lui faut une histoire, une image (l'avant / après) et une phrase.
 
-**Durée** : à confirmer auprès des organisateurs. Ce texte vise **5 minutes**, avec la démo courte de [scenario-demo.md](scenario-demo.md). Si tu as 7 minutes, prends la démo complète de 4 minutes.
+**Durée** : confirmée par la convocation, **5 min de présentation + 5 min de questions**. Ce texte vise 5 minutes, avec la démo courte de [scenario-demo.md](scenario-demo.md).
+
+**Déroulé du dimanche 8 novembre (Hôtel de Ville de Dakar) :**
+- **Le matin, le jury évalue les projets à huis clos, sans toi** : le site en ligne, la vidéo et le README doivent se suffire à eux-mêmes, et le serveur doit être réveillé.
+- 11 h : arrivée des participants **et de leurs invités** (viens avec des proches pour le vote du public).
+- 12 h 30 : annonce des **10 finalistes**. Seuls eux pitchent.
+- 14 h – 16 h 10 : pitchs des finalistes. 16 h 10 : vote du public.
+- Prix : 1er prix, 2e prix et **prix ONU Femmes**.
+- Le samedi, de 16 h 45 à 17 h 45 : **atelier pitch** pour répéter.
 
 **À faire avant le 5 novembre :** compléter l'enquête auprès des habitants (section 5). Les chiffres du texte sont **provisoires (21 réponses au 25 octobre)** : les revérifier une fois les 30 réponses atteintes. **Ne jamais présenter les données de démo comme réelles.**
 
@@ -69,7 +79,9 @@ Suivre la **version courte** de [scenario-demo.md](scenario-demo.md), section 5.
 > Pour l'agent : des dossiers clairs, avec photo, position et priorité, sans doublons.
 > Pour la mairie : des chiffres pour décider, et la confiance des habitants.
 >
-> Dans mon enquête, **2 habitants sur 3** ne savent pas quel service répare un lampadaire ou libère un trottoir. Avec JokkoCité, ils n'ont plus besoin de le savoir : le signalement arrive au bon service. »
+> Dans mon enquête, **2 habitants sur 3** ne savent pas quel service répare un lampadaire ou libère un trottoir. Avec JokkoCité, ils n'ont plus besoin de le savoir : le signalement arrive au bon service.
+>
+> Et une idée venue des habitants eux-mêmes : pour un petit problème de propreté, ils peuvent cliquer sur **« Je m'en occupe »**, agir, et envoyer une photo de preuve dans les 48 heures, sans jamais bloquer la mairie. **C'est le Set Setal, en numérique.** »
 >
 > *Provisoire : 21 réponses au 25 octobre (14 sur 21). À revérifier à 30 réponses.*
 
@@ -176,6 +188,9 @@ Le questionnaire réellement diffusé est [questionnaire-enquete.md](questionnai
 
 **« As-tu testé avec de vrais habitants ? »**
 > J'ai interrogé **21 habitants** (à mettre à jour), surtout à Kounoune, Bambilor et dans quelques quartiers de Dakar. Ce qu'ils m'ont dit : la plupart ne signalent pas parce qu'ils ne savent pas à qui s'adresser, et ce qui compte le plus pour eux, c'est que leur nom ne soit jamais affiché, puis de suivre leur signalement. C'est pour ça que la carte publique est anonyme et que chaque dossier a un statut. *(Si tu as fait tester l'application à quelques habitants, ajoute combien et ce qu'ils ont remarqué.)*
+
+**« Et si un habitant clique sur “Je m'en occupe” et ne fait rien ? »**
+> Rien n'est perdu : sa prise en charge ne bloque jamais la mairie, elle expire seule au bout de 48 heures, et le dossier n'est jamais réglé sans photo de preuve. L'auteur du signalement peut aussi le rouvrir. Et c'est réservé à la propreté : jamais l'éclairage ni l'électricité.
 
 **« Que ferais-tu avec le prix ? »**
 > Un pilote de trois mois dans une commune : formation des agents, hébergement, SMS réels, et la mesure du délai de traitement avant et après.

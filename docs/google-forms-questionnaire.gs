@@ -221,7 +221,7 @@ function creerFormulaireAgents() {
     .setRequired(true);
   form
     .addParagraphTextItem()
-    .setTitle('5. Selon vous, qui est responsable des ordures, de l’éclairage et des trottoirs dans votre commune ?');
+    .setTitle('5. Selon vous, qui est responsable des ordures, de l’éclairage et des trottoirs dans votre :commune ?');
 
   var tableur = SpreadsheetApp.create('Réponses : enquête JokkoCité (agents)');
   form.setDestination(FormApp.DestinationType.SPREADSHEET, tableur.getId());
