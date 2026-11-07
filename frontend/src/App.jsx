@@ -6,6 +6,7 @@ import CitizenLayout from './layouts/CitizenLayout'
 import AgentMap from './pages/agent/AgentMap'
 import AgentReports from './pages/agent/AgentReports'
 import Dashboard from './pages/agent/Dashboard'
+import Follow from './pages/citizen/Follow'
 import Login from './pages/citizen/Login'
 import MyReports from './pages/citizen/MyReports'
 import NewReport from './pages/citizen/NewReport'
@@ -27,8 +28,10 @@ export default function App() {
             <Route path="verification" element={<VerifyPhone />} />
             {/* Dossier public (Avant / Après) : visible sans compte */}
             <Route path="signalements/:id" element={<ReportDetail />} />
+            {/* Signaler se fait sans compte ; le numéro ne sert qu'à suivre son dossier. */}
+            <Route path="signaler" element={<NewReport />} />
+            <Route path="suivi" element={<Follow />} />
             <Route element={<ProtectedRoute />}>
-              <Route path="signaler" element={<NewReport />} />
               <Route path="mes-signalements" element={<MyReports />} />
             </Route>
           </Route>

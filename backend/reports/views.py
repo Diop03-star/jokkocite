@@ -1,6 +1,7 @@
 import os
 
 from django.conf import settings
+from django.core import signing
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.shortcuts import get_object_or_404
 from rest_framework import mixins, status, viewsets
@@ -11,16 +12,17 @@ from rest_framework.response import Response
 from rest_framework.throttling import UserRateThrottle
 
 from .models import Report
-from .permissions import IsPhoneVerified, IsReporterOrMunicipal
+from .permissions import CanReport, IsPhoneVerified, IsReporterOrMunicipal
 from .serializers import (
     CitizenResolveSerializer,
+    PhotoSuggestSerializer,
     PublicReportSerializer,
     ReportCreateSerializer,
     ReportDetailSerializer,
     ReportListSerializer,
     confirmed_ids_for,
 )
-from .services.ai import ai_enabled
+from .services.ai import ai_enabled, suggest_from_photo
 from .services.geo import haversine_m
 from .services.zones import ZONE_RADIUS_M
 
@@ -55,9 +57,25 @@ class ReportCreateThrottle(UserRateThrottle):
     scope = "reports_create"
 
 
+class ReportSuggestThrottle(UserRateThrottle):
+    """Suggestions de l'IA à partir d'une photo : par utilisateur, ou par adresse IP sans compte."""
+
+    scope = "reports_suggest"
+
+
+FOLLOW_SALT = "reports.follow"
+
+
+def follow_token_for(report):
+    """Jeton remis à l'auteur d'un signalement sans compte, pour le rattacher ensuite à son numéro."""
+    return signing.dumps({"report": report.pk}, salt=FOLLOW_SALT)
+
+
 class ReportViewSet(mixins.CreateModelMixin, mixins.RetrieveModelMixin, viewsets.GenericViewSet):
     """
-    POST /reports           créer un signalement (photo obligatoire)
+    POST /reports           créer un signalement (photo obligatoire), avec ou sans compte
+    POST /reports/suggest   l'IA propose catégorie, titre et description à partir de la photo
+    POST /reports/{id}/follow  {"token"} : rattacher un signalement envoyé sans compte
     GET  /reports/mine      mes signalements (?status=…)
     GET  /reports/{id}      détail + historique (auteur ou mairie)
     GET  /reports/nearby    signalements proches non réglés (anti-doublon) ?lat&lng&category
@@ -71,14 +89,20 @@ class ReportViewSet(mixins.CreateModelMixin, mixins.RetrieveModelMixin, viewsets
     queryset = Report.objects.select_related("category", "neighborhood").prefetch_related("events__actor")
 
     def get_permissions(self):
-        if self.action in ("create", "confirm", "feedback", "claim", "citizen_resolve"):
+        if self.action in ("confirm", "feedback", "claim", "citizen_resolve", "follow"):
             return [IsPhoneVerified()]
-        if self.action == "nearby":
+        if self.action == "create":
+            return [CanReport()]
+        if self.action in ("suggest", "nearby"):
             return [AllowAny()]
         return [IsAuthenticated(), IsReporterOrMunicipal()]
 
     def get_throttles(self):
-        return [ReportCreateThrottle()] if self.action == "create" else []
+        if self.action == "create":
+            return [ReportCreateThrottle()]
+        if self.action == "suggest":
+            return [ReportSuggestThrottle()]
+        return []
 
     def get_serializer_class(self):
         if self.action == "create":
@@ -91,7 +115,39 @@ class ReportViewSet(mixins.CreateModelMixin, mixins.RetrieveModelMixin, viewsets
         response = super().create(request, *args, **kwargs)
         report = Report.objects.get(pk=response.data["id"])
         response.data = ReportDetailSerializer(report, context=self.get_serializer_context()).data
+        if report.reporter_id is None:
+            response.data["follow_token"] = follow_token_for(report)
         return response
+
+    @action(detail=False, methods=["post"])
+    def suggest(self, request):
+        serializer = PhotoSuggestSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        suggestion = suggest_from_photo(serializer.validated_data["photo"].read())
+        return Response(
+            {
+                "category": suggestion.category_key,
+                "title": suggestion.title,
+                "description": suggestion.description,
+                "by_ai": bool(suggestion.source),
+            }
+        )
+
+    @action(detail=True, methods=["post"])
+    def follow(self, request, pk=None):
+        try:
+            data = signing.loads(str(request.data.get("token", "")), salt=FOLLOW_SALT, max_age=7 * 24 * 3600)
+        except signing.BadSignature:
+            raise ValidationError({"detail": "Lien de suivi invalide ou expiré."})
+        report = get_object_or_404(Report, pk=pk)
+        if data.get("report") != report.pk:
+            raise ValidationError({"detail": "Lien de suivi invalide ou expiré."})
+        if report.reporter_id is None:
+            report.reporter = request.user
+            report.save(update_fields=["reporter"])
+        elif report.reporter_id != request.user.pk:
+            raise ValidationError({"detail": "Ce signalement est déjà suivi par un autre compte."})
+        return self._detail(report)
 
     @action(detail=False)
     def mine(self, request):

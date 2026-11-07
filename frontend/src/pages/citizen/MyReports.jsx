@@ -6,7 +6,7 @@ import { useLogout } from '../../auth/useLogout'
 import { StatusBadge } from '../../components/Badges'
 import ProgressSteps from '../../components/ProgressSteps'
 import { fr } from '../../i18n/fr'
-import { formatRelativeDate } from '../../utils/format'
+import { formatPhone, formatRelativeDate } from '../../utils/format'
 
 const t = fr.myReports
 
@@ -45,6 +45,7 @@ export default function MyReports() {
   const [tab, setTab] = useState('all')
   const [lastSeen] = useState(() => readLastSeen(user))
   const [created] = useState(() => location.state?.created ?? null)
+  const [followed] = useState(() => location.state?.followed ?? null)
 
   function load() {
     setError(null)
@@ -54,7 +55,7 @@ export default function MyReports() {
   useEffect(() => {
     load()
     // Le message « signalement envoyé » ne doit pas réapparaître si on recharge la page.
-    if (location.state?.created) navigate(location.pathname, { replace: true, state: null })
+    if (location.state?.created || location.state?.followed) navigate(location.pathname, { replace: true, state: null })
     return () => writeLastSeen(user)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -71,7 +72,7 @@ export default function MyReports() {
           <p className="field-label" style={{ margin: 0 }}>
             {t.hello}
           </p>
-          <h1 className="page-title">{user.first_name}</h1>
+          <h1 className="page-title">{user.first_name || formatPhone(user.phone)}</h1>
         </div>
         {updatesCount > 0 && <span className="badge badge-progress">{t.updates(updatesCount)}</span>}
       </header>
@@ -79,6 +80,11 @@ export default function MyReports() {
       {created && (
         <p className="alert alert-success" role="status">
           {fr.newReport.success(created.service || 'service concerné')}
+        </p>
+      )}
+      {followed && (
+        <p className="alert alert-success" role="status">
+          {fr.follow.followed}
         </p>
       )}
 

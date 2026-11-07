@@ -118,7 +118,9 @@ class AgentReportDetailSerializer(AgentReportListSerializer):
 
     def get_reporter(self, report):
         # Le téléphone n'est visible que de l'équipe municipale (jamais sur la carte publique).
-        return {"full_name": report.reporter.full_name, "phone": report.reporter.phone}
+        if report.reporter is None:
+            return {"full_name": "Habitant sans compte", "phone": ""}
+        return {"full_name": report.reporter.full_name or "Habitant", "phone": report.reporter.phone}
 
     def get_priority_reasons(self, report):
         return report.compute_priority().reasons

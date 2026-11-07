@@ -45,7 +45,7 @@ class AnalyzeReportTests(SimpleTestCase):
         self.assertFalse(analysis.by_ai)
 
     @mock.patch.dict(os.environ, ENV)
-    @mock.patch("urllib.request.urlopen")
+    @mock.patch("reports.services.ai._urlopen")
     def test_ai_result_is_used(self, urlopen):
         urlopen.return_value = fake_response(GOOD)
         analysis = analyze_report("eclairage", "Le poteau penche", "rue 10", photo_bytes=b"jpeg")
@@ -60,21 +60,21 @@ class AnalyzeReportTests(SimpleTestCase):
         self.assertEqual(sent["messages"][1]["content"][1]["type"], "image_url")
 
     @mock.patch.dict(os.environ, ENV)
-    @mock.patch("urllib.request.urlopen")
+    @mock.patch("reports.services.ai._urlopen")
     def test_landmark_not_repeated_when_already_in_title(self, urlopen):
         urlopen.return_value = fake_response({**GOOD, "title": "Dépôt derrière la Mosquée"})
         analysis = analyze_report("proprete", "Ordures", "derrière la mosquée")
         self.assertEqual(analysis.title, "Dépôt derrière la Mosquée")
 
     @mock.patch.dict(os.environ, ENV)
-    @mock.patch("urllib.request.urlopen")
+    @mock.patch("reports.services.ai._urlopen")
     def test_next_model_when_first_is_overloaded(self, urlopen):
         urlopen.side_effect = [http_error(503), fake_response(GOOD)]
         analysis = analyze_report("eclairage", "Le poteau penche")
         self.assertEqual(analysis.source, "puissant")
 
     @mock.patch.dict(os.environ, ENV)
-    @mock.patch("urllib.request.urlopen")
+    @mock.patch("reports.services.ai._urlopen")
     def test_falls_back_to_keywords_when_all_models_fail(self, urlopen):
         urlopen.side_effect = [http_error(429), TimeoutError()]
         analysis = analyze_report("proprete", "Caniveau bouché")
@@ -85,13 +85,13 @@ class AnalyzeReportTests(SimpleTestCase):
         self.assertIn("puissant : pas de réponse à temps", analysis.failure)
 
     @mock.patch.dict(os.environ, ENV)
-    @mock.patch("urllib.request.urlopen")
+    @mock.patch("reports.services.ai._urlopen")
     def test_refused_key_is_explained(self, urlopen):
         urlopen.side_effect = [http_error(403), http_error(403)]
         self.assertIn("clé d'IA refusée", analyze_report("proprete", "Ordures").failure)
 
     @mock.patch.dict(os.environ, ENV)
-    @mock.patch("urllib.request.urlopen")
+    @mock.patch("reports.services.ai._urlopen")
     def test_invalid_json_falls_back(self, urlopen):
         broken = fake_response({})
         broken.read = lambda *a: b'{"choices": [{"message": {"content": "pas du JSON"}}]}'
@@ -99,7 +99,7 @@ class AnalyzeReportTests(SimpleTestCase):
         self.assertEqual(analyze_report("voie", "Voiture sur le trottoir").source, KEYWORDS_SOURCE)
 
     @mock.patch.dict(os.environ, ENV)
-    @mock.patch("urllib.request.urlopen")
+    @mock.patch("reports.services.ai._urlopen")
     def test_unexpected_values_are_never_trusted(self, urlopen):
         urlopen.return_value = fake_response(
             {
@@ -120,7 +120,7 @@ class AnalyzeReportTests(SimpleTestCase):
         self.assertIsNone(analysis.relevant)
 
     @mock.patch.dict(os.environ, {**ENV, "LLM_TOTAL_BUDGET": "0.5"})
-    @mock.patch("urllib.request.urlopen")
+    @mock.patch("reports.services.ai._urlopen")
     def test_no_call_when_time_budget_too_small(self, urlopen):
         analysis = analyze_report("proprete", "Ordures")
         urlopen.assert_not_called()

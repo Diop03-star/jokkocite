@@ -23,6 +23,8 @@ class ReportCreateSerializer(serializers.ModelSerializer):
         queryset=Neighborhood.objects.all(), required=False, allow_null=True
     )
     description = serializers.CharField(min_length=5, max_length=1000)
+    # Titre proposé par l'IA puis relu par l'habitant ; vide = titre généré à l'envoi.
+    title = serializers.CharField(max_length=120, required=False, allow_blank=True)
     landmark = serializers.CharField(max_length=200, required=False, allow_blank=True)
     photo = serializers.ImageField(
         error_messages={"required": "La photo est obligatoire.", "invalid_image": "Le fichier n'est pas une image."}
@@ -30,7 +32,9 @@ class ReportCreateSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Report
-        fields = ["id", "category", "description", "latitude", "longitude", "landmark", "neighborhood", "photo"]
+        fields = [
+            "id", "category", "title", "description", "latitude", "longitude", "landmark", "neighborhood", "photo"
+        ]
 
     def validate_photo(self, photo):
         if photo.size > MAX_PHOTO_BYTES:
@@ -46,8 +50,10 @@ class ReportCreateSerializer(serializers.ModelSerializer):
 
     @transaction.atomic
     def create(self, validated_data):
-        reporter = self.context["request"].user
+        user = self.context["request"].user
+        reporter = user if user.is_authenticated else None  # sans compte : rattaché plus tard s'il veut suivre
         category = validated_data["category"]
+        chosen_title = " ".join(validated_data.pop("title", "").split())
 
         if not validated_data.get("neighborhood"):
             validated_data["neighborhood"] = nearest_neighborhood(
@@ -64,10 +70,23 @@ class ReportCreateSerializer(serializers.ModelSerializer):
 
         report = Report(reporter=reporter, **validated_data)
         report.apply_analysis(analysis)
+        if chosen_title:
+            report.title = chosen_title
         report.refresh_priority()
         report.save()
         report.events.create(actor=reporter, type=ReportEvent.Type.CREATED, to_status=report.status)
         return report
+
+
+class PhotoSuggestSerializer(serializers.Serializer):
+    photo = serializers.ImageField(
+        error_messages={"required": "La photo est obligatoire.", "invalid_image": "Le fichier n'est pas une image."}
+    )
+
+    def validate_photo(self, photo):
+        if photo.size > MAX_PHOTO_BYTES:
+            raise serializers.ValidationError("Photo trop lourde (5 Mo maximum).")
+        return photo
 
 
 class CitizenResolveSerializer(serializers.Serializer):

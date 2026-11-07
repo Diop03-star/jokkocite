@@ -4,7 +4,7 @@
 - **la soumission du 7 novembre** (avant 20 h, viser 17 h) ;
 - **la vidéo de secours du 8 novembre**, si internet ou le serveur lâche pendant le pitch.
 
-**Durée visée : 2 min 45 au maximum.** Format MP4, 1080p.
+**Durée : 2 min 47.** Format MP4, 1080p.
 
 **Méthode conseillée :** enregistrer les écrans **sans parler**, puis ajouter la **voix off** au montage. C'est plus simple : tu peux recommencer une phrase sans refaire toute la démo.
 
@@ -29,7 +29,9 @@ Si l'Outil Capture d'écran ne propose pas la vidéo, utiliser la **Xbox Game Ba
 - [ ] **Réveiller le serveur** : ouvrir https://jokkocite-api.onrender.com/api/health et attendre la réponse, avec `"ia": "clé configurée"`.
 - [ ] **Mode « Ne pas déranger »** sur le PC **et** sur le téléphone : aucune notification ne doit apparaître dans la vidéo.
 - [ ] **PC** : navigateur en plein écran (`F11`), barre de favoris masquée, zoom à 110 %, se connecter comme **agent** (`770000002`).
-- [ ] **Téléphone** : batterie chargée, luminosité au maximum, se déconnecter, localisation activée.
+- [ ] **Vérifier que l'app a bien le nouveau parcours** (bouton « Signaler en photo », suggestion de l'IA, « Suivre mon dossier »). Sinon, les plans 4 et 7 ne peuvent pas être filmés tels quels.
+- [ ] **Téléphone** : batterie chargée, luminosité au maximum, **se déconnecter** (le compte se crée pendant le plan 4), localisation activée.
+- [ ] Avoir sous la main une **photo nette d'un dépôt d'ordures** (ou en prendre une sur place) : c'est elle que l'IA va décrire.
 - [ ] Préparer `apres.jpg` (la photo de preuve) sur le bureau du PC.
 - [ ] **Attention, la vidéo sera vue par d'autres** : le numéro que tu tapes à l'écran sera lisible. Utilise un numéro que tu acceptes de montrer, ou floute-le au montage.
 
@@ -44,14 +46,15 @@ Chaque plan est un fichier vidéo séparé. Filme chaque plan **deux fois** et g
 | 1 | 0:00 – 0:08 | Titre (Clipchamp) | « JokkoCité » + le slogan sur fond vert `#0B3D2E` | *(musique douce, pas de voix)* |
 | 2 | 0:08 – 0:25 | Photo + vidéo | Photo d'un dépôt sauvage (léger zoom, 8 s), puis la vidéo du lampadaire couché (9 s) | A |
 | 3 | 0:25 – 0:40 | Téléphone | Carte publique → filtre Propreté → pastille du marché Tilène → « Je confirme · 14 » | B |
-| 4 | 0:40 – 1:10 | Téléphone | Créer un compte (code `123456`) → Propreté → description → GPS et quartier → photo → Envoyer | C |
-| 5 | 1:10 – 1:35 | PC | Recherche « école » → encadré « ✦ Analyse IA » → priorité expliquée → service proposé | D |
-| 6 | 1:35 – 2:00 | PC | Affecter, « En cours » → « Réglé » refusé sans preuve → « + Photo de preuve » → Enregistrer | E |
-| 7 | 2:00 – 2:20 | Téléphone | « Mes signalements » → « 1 nouvelle mise à jour » → avant / après → « Confirmer : c'est réglé » | F |
-| 8 | 2:20 – 2:35 | PC | Carte agent : zone « 6 signalements proches » → tableau de bord | G |
-| 9 | 2:35 – 2:45 | Titre (Clipchamp) | Slogan + `jokkocite.vercel.app` + ton nom | H |
+| 4 | 0:40 – 1:06 | Téléphone | « Signaler en photo » → prendre la photo → l'IA propose titre, catégorie et description → Envoyer → « Suivre mon dossier » → numéro + code `123456` | C |
+| 5 | 1:06 – 1:27 | PC | Dossier Tilène → encadré « ✦ Analyse IA » → risque et priorité expliqués | D |
+| 6 | 1:27 – 1:50 | PC | Affecter, « En cours » → « Réglé » refusé sans preuve → « + Photo de preuve » → Enregistrer | E |
+| 7 | 1:50 – 2:10 | Téléphone | Carte → bouton « Mes signalements » en haut à droite → « 1 nouvelle mise à jour » → avant / après → « Confirmer : c'est réglé » | F |
+| 7b | 2:10 – 2:22 | Téléphone | Dossier de propreté → « Je m'en occupe » → photo du résultat → « Réglé par les habitants » | F bis |
+| 8 | 2:22 – 2:37 | PC | Carte agent : zone « 6 signalements proches » → tableau de bord | G |
+| 9 | 2:37 – 2:47 | Titre (Clipchamp) | Slogan + `jokkocite.vercel.app` + ton nom | H |
 
-**Astuce plan 4 :** la création de compte est longue à l'écran. Au montage, **accélère-la ×2** et garde la vitesse normale pour la photo et l'envoi.
+**Astuce plan 4 :** garde la vitesse normale quand l'IA remplit le formulaire : c'est le moment « waouh » du plan. Le numéro et le code de suivi peuvent être **accélérés ×2** au montage.
 
 **Astuce plan 7 :** sur l'avant / après, laisse **3 secondes** sans voix. C'est l'image la plus forte de la vidéo.
 
@@ -67,8 +70,8 @@ Lis lentement, en souriant. Environ 2 mots par seconde.
 **B (carte publique)**
 > « Avec JokkoCité, chaque habitant voit ce qui est déjà signalé. Au lieu de créer un doublon, il confirme : quatorze voisins ont confirmé, et la priorité monte toute seule. »
 
-**C (signaler)**
-> « Signaler prend trente secondes : la catégorie, une description, la position GPS et une photo obligatoire. La photo est compressée sur le téléphone, pour passer même avec une connexion faible. »
+**C (signaler en photo, puis suivre son dossier)**
+> « Signaler, c'est un seul geste : une photo. L'IA la regarde et propose le titre, la catégorie et la description. L'habitant vérifie, et il envoie. Pas besoin de compte. *(écran « Suivre mon dossier »)* S'il veut suivre son dossier, il laisse son numéro : un code SMS, et il est prévenu à chaque étape. »
 
 **D (analyse IA)**
 > « À la mairie, l'agent reçoit le dossier déjà analysé par l'IA. Elle a lu la photo et le texte : elle résume le problème et signale le risque pour les passants. Mais elle ne fait que suggérer : l'agent décide, et la priorité vient de règles lisibles. »
@@ -79,13 +82,18 @@ Lis lentement, en souriant. Environ 2 mots par seconde.
 **F (avant / après)**
 > « L'habitant reçoit la mise à jour et voit le résultat. *(3 secondes de silence)* C'est lui qui confirme. S'il répond “Toujours là”, le dossier se rouvre. »
 
+**F bis (« Je m'en occupe »)**
+> « Pour un petit problème de propreté, un habitant peut dire : je m'en occupe. Photo à l'appui, sous 48 heures. C'est le Set Setal, en numérique. »
+
 **G (pilotage)**
-> « Le responsable voit où ça bloque : les quartiers en retard, les urgences, et six signalements au même endroit regroupés en une seule intervention. »
+> « Sur la carte, six signalements au même endroit sont regroupés en une seule zone, et confiés en une seule intervention. *(le tableau de bord apparaît)* Le tableau de bord montre où ça bloque : les quartiers en retard et les urgences à traiter. »
 
 **H (conclusion)**
 > « JokkoCité. Un problème signalé. Le bon service alerté. Une solution suivie. »
 
 ---
+
+**Sous-titres :** ils sont dans le montage (bande verte en bas) et dans `Jokkocite-video/assets/soustitres/voix-off.srt`, à joindre si la vidéo est mise sur YouTube.
 
 ## 5. Le montage dans Clipchamp
 

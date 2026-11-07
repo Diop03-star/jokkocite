@@ -8,6 +8,16 @@ class IsPhoneVerified(BasePermission):
         return bool(request.user and request.user.is_authenticated and request.user.phone_verified)
 
 
+class CanReport(BasePermission):
+    """Signaler sans compte est permis ; un compte connecté doit avoir vérifié son numéro."""
+
+    message = IsPhoneVerified.message
+
+    def has_permission(self, request, view):
+        user = request.user
+        return not (user and user.is_authenticated) or user.phone_verified
+
+
 class IsReporterOrMunicipal(BasePermission):
     """Le dossier complet n'est visible que de son auteur et de l'équipe municipale."""
 

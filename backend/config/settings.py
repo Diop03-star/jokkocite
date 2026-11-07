@@ -13,7 +13,9 @@ import dj_database_url
 from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-load_dotenv(BASE_DIR / ".env")
+# Le fichier .env du projet l'emporte sur les variables Windows/macOS du même nom (ex. une vieille LLM_API_KEY).
+# En ligne (Render), il n'y a pas de fichier .env : seules les variables du service comptent.
+load_dotenv(BASE_DIR / ".env", override=True)
 
 
 def env_bool(name, default=False):
@@ -171,6 +173,8 @@ REST_FRAMEWORK = {
     "DEFAULT_THROTTLE_RATES": {
         # 5 signalements par heure et par utilisateur (règle anti-spam)
         "reports_create": os.getenv("REPORTS_RATE", "5/hour"),
+        # Suggestions de l'IA à partir d'une photo (chaque photo essayée en compte une)
+        "reports_suggest": os.getenv("SUGGEST_RATE", "30/hour"),
         # Inscription / connexion / code SMS, par adresse IP (large : une salle de démo partage le même wifi)
         "auth": os.getenv("AUTH_RATE", "60/hour"),
     },

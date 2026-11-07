@@ -5,60 +5,53 @@ import { useConfig } from '../../api/useConfig'
 import { useAuth } from '../../auth/AuthContext'
 import ConfirmButton from '../../components/ConfirmButton'
 import Field from '../../components/Field'
-import PositionPicker from '../../components/map/PositionPicker'
+import { CameraIcon, CheckIcon, GalleryIcon, SparkIcon } from '../../components/Icons'
 import { fr } from '../../i18n/fr'
 import { DAKAR, haversine, isInBbox, nearestNeighborhood } from '../../utils/geo'
+import { saveFollow } from '../../utils/follow'
 import { compressPhoto } from '../../utils/photo'
 
 const t = fr.newReport
 
+/**
+ * Signaler en photo : 1. prendre ou choisir la photo → 2. l'IA propose titre, catégorie et description
+ * → 3. l'habitant vérifie et envoie, avec ou sans compte → 4. il peut ensuite suivre son dossier.
+ * La position est prise en arrière-plan (GPS, sinon le quartier choisi).
+ */
 export default function NewReport() {
   const { user } = useAuth()
   const { config } = useConfig()
   const navigate = useNavigate()
 
+  const [step, setStep] = useState('photo') // photo → analyzing → form → sent
+  const [photo, setPhoto] = useState(null) // { file, url, sizeKb }
+  const [byAi, setByAi] = useState(false)
+  const [title, setTitle] = useState('')
   const [category, setCategory] = useState(null)
   const [description, setDescription] = useState('')
-  const [landmark, setLandmark] = useState('')
   const [neighborhoodId, setNeighborhoodId] = useState('')
   const [neighborhoodTouched, setNeighborhoodTouched] = useState(false)
   const [gps, setGps] = useState({ status: 'locating' }) // locating → located → ok | outside ; ou error
-  const [pin, setPin] = useState(null) // position corrigée à la main sur la mini-carte
   const [nearby, setNearby] = useState([])
   const [nearbyDismissed, setNearbyDismissed] = useState(false)
-  const [photo, setPhoto] = useState(null) // { file, url, sizeKb }
-  const [compressing, setCompressing] = useState(false)
   const [errors, setErrors] = useState({})
   const [pending, setPending] = useState(false)
-  const fileInput = useRef(null)
+  const [sent, setSent] = useState(null)
+  const cameraInput = useRef(null)
+  const galleryInput = useRef(null)
 
-  // --- Position GPS ---------------------------------------------------------
+  // --- Position GPS, en arrière-plan ------------------------------------------
   const locate = useCallback(() => {
-    // Le navigateur refuse le GPS hors HTTPS (ex. serveur de dev ouvert via http://192.168…).
-    if (!window.isSecureContext) {
-      setGps({ status: 'error', reason: 'insecure' })
-      return
-    }
-    if (!navigator.geolocation) {
-      setGps({ status: 'error', reason: 'unsupported' })
-      return
-    }
+    if (!window.isSecureContext) return setGps({ status: 'error', reason: 'insecure' })
+    if (!navigator.geolocation) return setGps({ status: 'error', reason: 'unsupported' })
     setGps({ status: 'locating' })
     const onSuccess = ({ coords }) =>
-      setGps({
-        status: 'located',
-        lat: coords.latitude,
-        lng: coords.longitude,
-        accuracy: Math.round(coords.accuracy),
-      })
+      setGps({ status: 'located', lat: coords.latitude, lng: coords.longitude, accuracy: Math.round(coords.accuracy) })
     const reasons = { 1: 'denied', 2: 'unavailable', 3: 'timeout' }
     navigator.geolocation.getCurrentPosition(
       onSuccess,
       (error) => {
-        if (error.code === error.PERMISSION_DENIED) {
-          setGps({ status: 'error', reason: 'denied' })
-          return
-        }
+        if (error.code === error.PERMISSION_DENIED) return setGps({ status: 'error', reason: 'denied' })
         // Le GPS précis échoue souvent en intérieur : second essai avec le Wi-Fi et le réseau.
         navigator.geolocation.getCurrentPosition(
           onSuccess,
@@ -72,7 +65,6 @@ export default function NewReport() {
 
   useEffect(locate, [locate])
 
-  // Position trouvée : on vérifie qu'elle est dans la commune et on pré-remplit le quartier.
   useEffect(() => {
     if (gps.status !== 'located' || !config) return
     if (!isInBbox(gps.lat, gps.lng, config.bbox)) {
@@ -86,56 +78,56 @@ export default function NewReport() {
     }
   }, [gps.status, gps.lat, gps.lng, config, neighborhoodTouched])
 
-  // --- Photo ----------------------------------------------------------------
+  const neighborhood = config?.neighborhoods.find((n) => String(n.id) === neighborhoodId)
+  const position =
+    gps.status === 'ok'
+      ? { lat: gps.lat, lng: gps.lng }
+      : neighborhood
+        ? { lat: neighborhood.center_lat, lng: neighborhood.center_lng }
+        : null
+
+  let positionLabel = t.locating
+  if (gps.status === 'ok') positionLabel = t.located(gps.accuracy)
+  else if (gps.status === 'outside')
+    positionLabel = t.locationOutside(Math.round(haversine(gps.lat, gps.lng, ...DAKAR) / 1000), gps.accuracy)
+  else if (gps.status === 'error')
+    positionLabel = `${t.gpsErrors[gps.reason] ?? t.gpsErrors.unavailable} ${neighborhood ? t.locationFallback : t.chooseNeighborhood}`
+
+  // --- Photo, puis suggestion de l'IA -----------------------------------------
   useEffect(() => () => photo && URL.revokeObjectURL(photo.url), [photo])
 
   async function handlePhoto(event) {
     const original = event.target.files?.[0]
     event.target.value = ''
     if (!original) return
-    setCompressing(true)
-    setErrors((current) => ({ ...current, photo: undefined }))
+    setErrors({})
+    let compressed
     try {
-      setPhoto(await compressPhoto(original, 'signalement.jpg'))
+      compressed = await compressPhoto(original, 'signalement.jpg')
     } catch {
-      setErrors((current) => ({ ...current, photo: "Impossible de lire cette photo. Essayez-en une autre." }))
-    } finally {
-      setCompressing(false)
+      setErrors({ photo: 'Impossible de lire cette photo. Essayez-en une autre.' })
+      return
     }
+    setPhoto(compressed)
+    setStep('analyzing')
+
+    const data = new FormData()
+    data.append('photo', compressed.file)
+    try {
+      const suggestion = await api.suggestReport(data)
+      setByAi(suggestion.by_ai)
+      if (suggestion.title) setTitle(suggestion.title)
+      if (suggestion.category) setCategory(suggestion.category)
+      if (suggestion.description) setDescription(suggestion.description)
+    } catch {
+      setByAi(false)
+    }
+    setStep('form')
   }
-
-  // --- Position finale : pastille déplacée > GPS > centre du quartier ----------------
-  const neighborhood = config?.neighborhoods.find((n) => String(n.id) === neighborhoodId)
-  const position = pin
-    ? pin
-    : gps.status === 'ok'
-      ? { lat: gps.lat, lng: gps.lng }
-      : neighborhood
-        ? { lat: neighborhood.center_lat, lng: neighborhood.center_lng }
-        : null
-
-  const movePin = useCallback(
-    (lat, lng) => {
-      setPin({ lat, lng })
-      if (!neighborhoodTouched && config) {
-        const nearest = nearestNeighborhood(lat, lng, config.neighborhoods)
-        if (nearest) setNeighborhoodId(String(nearest.id))
-      }
-    },
-    [config, neighborhoodTouched],
-  )
-
-  let positionLabel = t.locating
-  if (pin) positionLabel = t.pinMoved
-  else if (gps.status === 'ok') positionLabel = t.located(gps.accuracy)
-  else if (gps.status === 'outside')
-    positionLabel = t.locationOutside(Math.round(haversine(gps.lat, gps.lng, ...DAKAR) / 1000), gps.accuracy)
-  else if (gps.status === 'error')
-    positionLabel = `${t.gpsErrors[gps.reason] ?? t.gpsErrors.unavailable} ${neighborhood ? t.locationFallback : t.chooseNeighborhood}`
 
   // --- Anti-doublon : un signalement proche de même catégorie existe-t-il déjà ? ------
   useEffect(() => {
-    if (!category || !position) return
+    if (step !== 'form' || !category || !position) return
     const timer = setTimeout(() => {
       api
         .nearby({ lat: position.lat, lng: position.lng, category })
@@ -143,15 +135,13 @@ export default function NewReport() {
         .catch(() => setNearby([]))
     }, 500)
     return () => clearTimeout(timer)
-  }, [category, position?.lat, position?.lng]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [step, category, position?.lat, position?.lng]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // --- Envoi ----------------------------------------------------------------
-
   const missing = [
     !category && t.missingItems.category,
     description.trim().length < 5 && t.missingItems.description,
     !position && t.missingItems.position,
-    !photo && t.missingItems.photo,
   ].filter(Boolean)
 
   async function handleSubmit(event) {
@@ -162,57 +152,209 @@ export default function NewReport() {
 
     const data = new FormData()
     data.append('category', category)
+    data.append('title', title.trim())
     data.append('description', description.trim())
     data.append('latitude', position.lat.toFixed(6))
     data.append('longitude', position.lng.toFixed(6))
-    data.append('landmark', landmark.trim())
     if (neighborhoodId) data.append('neighborhood', neighborhoodId)
     data.append('photo', photo.file)
 
     try {
       const report = await api.createReport(data)
-      navigate('/mes-signalements', { state: { created: report } })
+      if (user && user.role === 'citizen') {
+        navigate('/mes-signalements', { state: { created: report } })
+        return
+      }
+      if (report.follow_token) saveFollow(report.id, report.follow_token)
+      setSent(report)
+      setStep('sent')
+      window.scrollTo(0, 0)
     } catch (error) {
       setErrors({ ...fieldErrors(error), general: error.message })
       setPending(false)
     }
   }
 
-  return (
-    <form className="page" onSubmit={handleSubmit} noValidate>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <Link to="/" className="link-button">
+  const photoInputs = (
+    <>
+      <input
+        ref={cameraInput}
+        type="file"
+        accept="image/*"
+        capture="environment"
+        className="visually-hidden"
+        tabIndex={-1}
+        aria-hidden="true"
+        onChange={handlePhoto}
+      />
+      <input
+        ref={galleryInput}
+        type="file"
+        accept="image/*"
+        className="visually-hidden"
+        tabIndex={-1}
+        aria-hidden="true"
+        onChange={handlePhoto}
+      />
+    </>
+  )
+
+  // 1. Prendre ou choisir la photo
+  if (step === 'photo') {
+    return (
+      <div className="page">
+        {photoInputs}
+        <Link to="/" className="link-button" style={{ justifySelf: 'start' }}>
           {t.cancel}
         </Link>
-        <span className="muted" style={{ fontWeight: 700, fontSize: '0.9rem' }}>
-          {t.connectedAs(user.first_name)}
-        </span>
+        <div>
+          <h1 className="page-title">{t.photoTitle}</h1>
+          <p className="muted" style={{ margin: 0 }}>
+            {t.photoIntro}
+          </p>
+        </div>
+        <button type="button" className="photo-choice photo-choice-primary" onClick={() => cameraInput.current.click()}>
+          <span className="photo-choice-icon">
+            <CameraIcon />
+          </span>
+          <span className="photo-choice-text">
+            <strong>{t.takePhoto}</strong>
+            <span>{t.takePhotoSub}</span>
+          </span>
+        </button>
+        <button type="button" className="photo-choice" onClick={() => galleryInput.current.click()}>
+          <span className="photo-choice-icon">
+            <GalleryIcon />
+          </span>
+          <span className="photo-choice-text">
+            <strong>{t.pickPhoto}</strong>
+            <span>{t.pickPhotoSub}</span>
+          </span>
+        </button>
+        {errors.photo && <p className="field-error">{errors.photo}</p>}
       </div>
-      <h1 className="page-title">{t.title}</h1>
+    )
+  }
 
-      {/* 1. Catégorie */}
-      <fieldset style={{ border: 0, padding: 0, margin: 0, display: 'grid', gap: 10 }}>
+  // 2. L'IA analyse la photo
+  if (step === 'analyzing') {
+    return (
+      <div className="page" aria-busy="true">
+        <img src={photo.url} alt="Votre photo" className="photo-hero" />
+        <section className="card" style={{ display: 'grid', gap: 14 }} aria-live="polite">
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+            <span className="ai-icon">
+              <SparkIcon />
+            </span>
+            <div>
+              <strong style={{ display: 'block', fontSize: '1.05rem' }}>{t.analyzing}</strong>
+              <span className="muted">{t.analyzingSub}</span>
+            </div>
+          </div>
+          <ul className="ai-steps">
+            <li className="done">
+              <CheckIcon /> {t.stepPhotoReceived}
+            </li>
+            <li className="current">
+              <span className="spinner" aria-hidden="true" /> {t.stepRecognize}
+            </li>
+            <li>
+              <span className="dot" aria-hidden="true" /> {t.stepWrite}
+            </li>
+          </ul>
+        </section>
+      </div>
+    )
+  }
+
+  // 4. Envoyé
+  if (step === 'sent') {
+    return (
+      <div className="page" style={{ textAlign: 'center' }}>
+        <span className="sent-check">
+          <CheckIcon />
+        </span>
+        <div>
+          <h1 className="page-title">{t.sentTitle}</h1>
+          <p className="muted" style={{ margin: 0 }}>
+            {t.sentIntro}
+          </p>
+        </div>
+        <section className="card" style={{ display: 'grid', gap: 6, textAlign: 'left' }}>
+          <span className="eyebrow">{sent.category?.label ?? ''}</span>
+          <strong style={{ fontSize: '1.05rem' }}>{sent.title}</strong>
+          <span className="muted">{t.reportNumber(sent.id)}</span>
+        </section>
+        {sent.follow_token && (
+          <section className="card follow-card" style={{ display: 'grid', gap: 12, textAlign: 'left' }}>
+            <div>
+              <strong style={{ display: 'block' }}>{t.followTitle}</strong>
+              <span className="muted">{t.followIntro}</span>
+            </div>
+            <Link to="/suivi" state={{ follow: { id: sent.id, token: sent.follow_token } }} className="btn btn-outline btn-block">
+              {t.followButton}
+            </Link>
+          </section>
+        )}
+        <div className="page-bottom">
+          <Link to="/" className="btn btn-primary btn-block">
+            {t.backToMap}
+          </Link>
+        </div>
+      </div>
+    )
+  }
+
+  // 3. Vérifier la proposition de l'IA, puis envoyer
+  return (
+    <form className="page" onSubmit={handleSubmit} noValidate>
+      {photoInputs}
+      <div className="photo-preview">
+        <img src={photo.url} alt="Aperçu de la photo du signalement" />
+        <div style={{ display: 'grid', gap: 6 }}>
+          {byAi ? (
+            <span className="ai-badge">
+              <SparkIcon /> {t.aiBadge}
+            </span>
+          ) : null}
+          <span className="muted" style={{ fontSize: '0.9rem' }}>
+            {byAi ? t.aiCheck : t.aiNone}
+          </span>
+        </div>
+      </div>
+
+      <Field
+        label={t.titleLabel}
+        placeholder={t.titlePlaceholder}
+        maxLength={120}
+        value={title}
+        onChange={(event) => setTitle(event.target.value)}
+        error={errors.title}
+      />
+
+      <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
         <legend className="field-label" style={{ marginBottom: 8 }}>
-          {t.step1}
+          {t.categoryLabel}
         </legend>
-        {config?.categories.map((c) => (
-          <button
-            key={c.key}
-            type="button"
-            className="choice"
-            aria-pressed={category === c.key}
-            onClick={() => setCategory(c.key)}
-          >
-            {c.label}
-          </button>
-        ))}
+        <div className="chips">
+          {config?.categories.map((c) => (
+            <button
+              key={c.key}
+              type="button"
+              className="chip"
+              aria-pressed={category === c.key}
+              onClick={() => setCategory(c.key)}
+            >
+              {c.short_label || c.label}
+            </button>
+          ))}
+        </div>
         {errors.category && <p className="field-error">{errors.category}</p>}
       </fieldset>
 
-      {/* 2. Description */}
       <Field
         as="textarea"
-        label={t.step2}
+        label={t.descriptionLabel}
         placeholder={t.descriptionPlaceholder}
         maxLength={1000}
         value={description}
@@ -220,55 +362,36 @@ export default function NewReport() {
         error={errors.description}
       />
 
-      {/* 3. Position */}
-      <div style={{ display: 'grid', gap: 12 }}>
-        <span className="field-label">{t.step3}</span>
-        <PositionPicker position={position} onMove={movePin} label={positionLabel} />
-        {position && (
-          <p className="muted" style={{ margin: 0, fontSize: '0.85rem' }}>
-            {t.dragHint}
-          </p>
+      <div style={{ display: 'grid', gap: 8 }}>
+        <span className="field-label">{t.placeLabel}</span>
+        <p className="muted" style={{ margin: 0, fontSize: '0.9rem' }}>
+          {positionLabel}
+        </p>
+        {gps.status !== 'ok' && (
+          <Field
+            as="select"
+            label={t.neighborhood}
+            value={neighborhoodId}
+            onChange={(event) => {
+              setNeighborhoodId(event.target.value)
+              setNeighborhoodTouched(true)
+            }}
+            error={errors.neighborhood}
+          >
+            <option value="">{t.neighborhoodPlaceholder}</option>
+            {config?.neighborhoods.map((n) => (
+              <option key={n.id} value={n.id}>
+                {n.name}
+              </option>
+            ))}
+          </Field>
         )}
         {(gps.status === 'error' || gps.status === 'outside') && (
-          <button
-            type="button"
-            className="link-button"
-            style={{ justifySelf: 'start' }}
-            onClick={() => {
-              setPin(null)
-              locate()
-            }}
-          >
+          <button type="button" className="link-button" style={{ justifySelf: 'start' }} onClick={locate}>
             {t.retryLocation}
           </button>
         )}
         {errors.latitude && <p className="field-error">{errors.latitude}</p>}
-
-        <Field
-          as="select"
-          label={t.neighborhood}
-          value={neighborhoodId}
-          onChange={(event) => {
-            setNeighborhoodId(event.target.value)
-            setNeighborhoodTouched(true)
-          }}
-          error={errors.neighborhood}
-        >
-          <option value="">{t.neighborhoodPlaceholder}</option>
-          {config?.neighborhoods.map((n) => (
-            <option key={n.id} value={n.id}>
-              {n.name}
-            </option>
-          ))}
-        </Field>
-        <Field
-          label={t.landmark}
-          placeholder={t.landmarkPlaceholder}
-          maxLength={200}
-          value={landmark}
-          onChange={(event) => setLandmark(event.target.value)}
-          error={errors.landmark}
-        />
       </div>
 
       {/* Déjà signalé tout près ? Mieux vaut confirmer que créer un doublon. */}
@@ -286,11 +409,17 @@ export default function NewReport() {
                 {' · '}
                 {fr.citizenStatus[report.status]}
               </span>
-              <ConfirmButton
-                report={report}
-                className="btn btn-outline btn-block"
-                onChange={(updated) => navigate(`/signalements/${updated.id}`)}
-              />
+              {user ? (
+                <ConfirmButton
+                  report={report}
+                  className="btn btn-outline btn-block"
+                  onChange={(updated) => navigate(`/signalements/${updated.id}`)}
+                />
+              ) : (
+                <Link to={`/signalements/${report.id}`} className="btn btn-outline btn-block">
+                  {fr.map.seeReport}
+                </Link>
+              )}
             </div>
           ))}
           <button type="button" className="link-button" onClick={() => setNearbyDismissed(true)}>
@@ -299,34 +428,6 @@ export default function NewReport() {
         </section>
       )}
 
-      {/* Photo obligatoire */}
-      <div style={{ display: 'grid', gap: 8 }}>
-        <input
-          ref={fileInput}
-          id="photo"
-          type="file"
-          accept="image/*"
-          className="visually-hidden"
-          onChange={handlePhoto}
-        />
-        {photo ? (
-          <div className="photo-preview">
-            <img src={photo.url} alt="Aperçu de la photo du signalement" />
-            <div style={{ display: 'grid', gap: 4 }}>
-              <span style={{ fontWeight: 700 }}>{t.photoReady(photo.sizeKb)}</span>
-              <button type="button" className="link-button" style={{ justifySelf: 'start' }} onClick={() => fileInput.current.click()}>
-                {t.changePhoto}
-              </button>
-            </div>
-          </div>
-        ) : (
-          <label htmlFor="photo" className="photo-button">
-            {compressing ? t.compressing : t.addPhoto}
-          </label>
-        )}
-        {errors.photo && <p className="field-error">{errors.photo}</p>}
-      </div>
-
       {errors.general && (
         <p className="alert alert-error" role="alert">
           {errors.general}
@@ -334,7 +435,7 @@ export default function NewReport() {
       )}
 
       <div className="page-bottom">
-        <button type="submit" className="btn btn-primary btn-block" disabled={missing.length > 0 || pending || compressing}>
+        <button type="submit" className="btn btn-primary btn-block" disabled={missing.length > 0 || pending}>
           {pending ? t.sending : t.submit}
         </button>
         {missing.length > 0 && (
@@ -343,6 +444,9 @@ export default function NewReport() {
             {missing.join(', ')}
           </p>
         )}
+        <button type="button" className="link-button" onClick={() => galleryInput.current.click()}>
+          {t.changePhotoLink}
+        </button>
       </div>
     </form>
   )

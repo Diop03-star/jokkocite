@@ -5,6 +5,7 @@ import { useAuth } from '../../auth/AuthContext'
 import { PublicStatusBadge } from '../../components/Badges'
 import CitizenHeader from '../../components/CitizenHeader'
 import ConfirmButton from '../../components/ConfirmButton'
+import { CameraIcon } from '../../components/Icons'
 import BaseMap from '../../components/map/BaseMap'
 import Legend from '../../components/map/Legend'
 import StatusMarker from '../../components/map/StatusMarker'
@@ -60,9 +61,8 @@ export default function PublicMap() {
           ))}
         </BaseMap>
 
-        {!selected && <Legend />}
-
-        <div className="map-sheet" aria-live="polite">
+        <div className="map-sheet map-sheet-docked" aria-live="polite">
+          {!selected && <Legend />}
           {error && (
             <p className="alert alert-error" role="alert">
               {error.message}
@@ -99,14 +99,17 @@ export default function PublicMap() {
               </div>
             </article>
           )}
+
+          {/* Bouton principal en verre dépoli, posé sur la carte */}
+          <div className="photo-dock">
+            <Link to="/signaler" className="btn btn-primary btn-block btn-photo">
+              <CameraIcon size={26} />
+              {fr.nav.report}
+            </Link>
+            <p className="photo-dock-hint">{fr.nav.reportHint}</p>
+          </div>
         </div>
       </section>
-
-      <footer className="citizen-footer">
-        <Link to="/signaler" className="btn btn-primary btn-block">
-          {fr.nav.report}
-        </Link>
-      </footer>
     </div>
   )
 }

@@ -26,6 +26,7 @@ api = [
     path("auth/register", accounts.register, name="register"),
     path("auth/verify-phone", accounts.verify_phone, name="verify-phone"),
     path("auth/resend-code", accounts.resend_code, name="resend-code"),
+    path("auth/phone", accounts.phone_start, name="phone-start"),
     path("auth/login", accounts.LoginView.as_view(), name="login"),
     path("auth/refresh", TokenRefreshView.as_view(), name="refresh"),
     path("me", accounts.me, name="me"),

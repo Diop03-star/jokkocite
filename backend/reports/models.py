@@ -46,8 +46,14 @@ class Report(models.Model):
         MEDIUM = "medium", PRIORITY_LABELS["medium"]
         HIGH = "high", PRIORITY_LABELS["high"]
 
+    # Vide pour un signalement envoyé sans compte : l'habitant peut le rattacher ensuite (« Suivre mon dossier »).
     reporter = models.ForeignKey(
-        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="reports", verbose_name="auteur"
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="reports",
+        verbose_name="auteur",
     )
     category = models.ForeignKey(
         "communes.Category", on_delete=models.PROTECT, related_name="reports", verbose_name="catégorie"

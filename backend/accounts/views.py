@@ -9,6 +9,7 @@ from rest_framework_simplejwt.views import TokenObtainPairView
 from .models import User
 from .serializers import (
     LoginSerializer,
+    PhoneStartSerializer,
     RegisterSerializer,
     ResendCodeSerializer,
     UserSerializer,
@@ -55,15 +56,42 @@ def resend_code(request):
 @api_view(["POST"])
 @permission_classes([AllowAny])
 @throttle_classes([AuthThrottle])
+def phone_start(request):
+    """
+    « Suivre mon dossier » : le numéro suffit, sans nom ni mot de passe.
+    Crée le compte habitant s'il n'existe pas, puis envoie le code (vérification ou connexion).
+    Les comptes de la mairie gardent leur mot de passe : aucun code ne leur est envoyé.
+    """
+    serializer = PhoneStartSerializer(data=request.data)
+    serializer.is_valid(raise_exception=True)
+    phone = serializer.validated_data["phone"]
+    user = User.objects.filter(phone=phone).first()
+    if user is None:
+        # Le nom d'un compte existant n'est changé qu'après vérification du code (voir verify_phone).
+        user = User.objects.create_user(
+            phone=phone, password=None, full_name=serializer.validated_data["full_name"], role=User.Role.CITIZEN
+        )
+    if not user.is_municipal and user.is_active:
+        send_verification_code(phone)
+    # Même réponse dans tous les cas : on ne révèle pas qui a un compte.
+    return Response(code_sent_response(phone))
+
+
+@api_view(["POST"])
+@permission_classes([AllowAny])
+@throttle_classes([AuthThrottle])
 def verify_phone(request):
     serializer = VerifyPhoneSerializer(data=request.data)
     serializer.is_valid(raise_exception=True)
     phone = serializer.validated_data["phone"]
     user = User.objects.filter(phone=phone).first()
-    if user is None or not check_verification_code(phone, serializer.validated_data["code"]):
+    # Les comptes de la mairie se connectent uniquement par mot de passe.
+    if user is None or user.is_municipal or not check_verification_code(phone, serializer.validated_data["code"]):
         return Response({"code": ["Code incorrect ou expiré."]}, status=status.HTTP_400_BAD_REQUEST)
     user.phone_verified = True
-    user.save(update_fields=["phone_verified"])
+    if serializer.validated_data.get("full_name"):
+        user.full_name = serializer.validated_data["full_name"]
+    user.save(update_fields=["phone_verified", "full_name"])
     return Response(tokens_for(user))
 
 

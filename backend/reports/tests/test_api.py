@@ -1,5 +1,7 @@
 import io
+import os
 import shutil
+from unittest import mock
 import tempfile
 from io import StringIO
 
@@ -94,10 +96,39 @@ class ReportApiTests(APITestCase):
     def test_unknown_category_is_refused(self):
         self.assertEqual(self.post_report(category="eau").status_code, 400)
 
-    def test_anonymous_cannot_report(self):
+    def test_anonymous_can_report_and_gets_follow_token(self):
         self.client.force_authenticate(None)
-        response = self.client.post("/api/reports", {}, format="multipart")
-        self.assertEqual(response.status_code, 401)
+        data = {"category": "proprete", "description": "Dépôt sauvage d'ordures", "photo": jpeg(), **PLATEAU}
+        response = self.client.post("/api/reports", data, format="multipart")
+        self.assertEqual(response.status_code, 201, response.data)
+        self.assertIsNone(Report.objects.get(pk=response.data["id"]).reporter)
+        self.assertTrue(response.data["follow_token"])
+
+    def test_chosen_title_is_kept(self):
+        response = self.post_report(title="Ordures devant l'école")
+        self.assertEqual(Report.objects.get(pk=response.data["id"]).title, "Ordures devant l'école")
+
+    def test_follow_attaches_anonymous_report(self):
+        self.client.force_authenticate(None)
+        data = {"category": "proprete", "description": "Dépôt sauvage d'ordures", "photo": jpeg(), **PLATEAU}
+        created = self.client.post("/api/reports", data, format="multipart").data
+        url = f"/api/reports/{created['id']}/follow"
+
+        self.client.force_authenticate(self.citizen)
+        self.assertEqual(self.client.post(url, {"token": "faux"}, format="json").status_code, 400)
+        self.assertEqual(self.client.post(url, {"token": created["follow_token"]}, format="json").status_code, 200)
+        self.assertEqual(Report.objects.get(pk=created["id"]).reporter, self.citizen)
+
+        # Le même jeton ne permet pas à un autre compte de s'en emparer.
+        self.client.force_authenticate(self.other)
+        self.assertEqual(self.client.post(url, {"token": created["follow_token"]}, format="json").status_code, 400)
+
+    @mock.patch.dict(os.environ, {"LLM_API_KEY": "", "GEMINI_API_KEY": ""})
+    def test_suggest_without_ai_returns_empty_suggestion(self):
+        self.client.force_authenticate(None)
+        response = self.client.post("/api/reports/suggest", {"photo": jpeg()}, format="multipart")
+        self.assertEqual(response.status_code, 200, response.data)
+        self.assertFalse(response.data["by_ai"])
 
     def test_unverified_phone_cannot_report(self):
         self.assertEqual(self.post_report(user=self.unverified).status_code, 403)

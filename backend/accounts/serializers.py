@@ -65,6 +65,19 @@ class RegisterSerializer(serializers.Serializer):
 class VerifyPhoneSerializer(serializers.Serializer):
     phone = PhoneField()
     code = serializers.RegexField(r"^\d{6}$", error_messages={"invalid": "Le code contient 6 chiffres."})
+    # « Suivre mon dossier » : le nom saisi avec le numéro, enregistré une fois le code vérifié.
+    full_name = serializers.CharField(max_length=150, min_length=2, required=False)
+
+    def validate_full_name(self, value):
+        return " ".join(value.split())
+
+
+class PhoneStartSerializer(serializers.Serializer):
+    phone = PhoneField()
+    full_name = serializers.CharField(max_length=150, min_length=2)
+
+    def validate_full_name(self, value):
+        return " ".join(value.split())
 
 
 class ResendCodeSerializer(serializers.Serializer):

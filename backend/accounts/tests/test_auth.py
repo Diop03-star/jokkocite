@@ -82,3 +82,43 @@ class AuthFlowTests(APITestCase):
         self.register()
         response = self.client.post("/api/auth/login", {"phone": "771234567", "password": "nope"}, format="json")
         self.assertEqual(response.status_code, 401)
+
+
+@override_settings(DEMO_MODE=True)
+class PhoneOnlyLoginTests(APITestCase):
+    """« Suivre mon dossier » : un numéro et un code, sans nom ni mot de passe."""
+
+    def setUp(self):
+        cache.clear()
+
+    def start(self, phone, full_name="Moussa  Ndiaye"):
+        return self.client.post("/api/auth/phone", {"phone": phone, "full_name": full_name}, format="json")
+
+    def verify(self, phone, code="123456", **extra):
+        return self.client.post("/api/auth/verify-phone", {"phone": phone, "code": code, **extra}, format="json")
+
+    def test_new_number_gets_an_account(self):
+        self.assertEqual(self.start("77 222 33 44").status_code, 200)
+        response = self.verify("772223344")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("access", response.data)
+        user = User.objects.get(phone="772223344")
+        self.assertTrue(user.phone_verified)
+        self.assertEqual(user.full_name, "Moussa Ndiaye")
+        self.assertFalse(user.has_usable_password())
+
+    def test_name_is_required(self):
+        self.assertEqual(self.start("772223344", full_name="").status_code, 400)
+
+    def test_existing_citizen_logs_in_with_code(self):
+        User.objects.create_user("772223345", "Dakar2026!", full_name="Awa Diop", phone_verified=True)
+        self.start("772223345", full_name="Quelqu'un d'autre")
+        # Avant le code, le nom du compte existant ne change pas.
+        self.assertEqual(User.objects.get(phone="772223345").full_name, "Awa Diop")
+        self.assertEqual(self.verify("772223345", full_name="Awa Diop Sarr").status_code, 200)
+        self.assertEqual(User.objects.get(phone="772223345").full_name, "Awa Diop Sarr")
+
+    def test_municipal_account_cannot_use_code(self):
+        User.objects.create_user("772223346", "Dakar2026!", full_name="Agent", role=User.Role.AGENT, phone_verified=True)
+        self.assertEqual(self.start("772223346").status_code, 200)  # même réponse, mais pas de code
+        self.assertEqual(self.verify("772223346").status_code, 400)

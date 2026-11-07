@@ -119,7 +119,11 @@ export const api = {
   login: (body) => apiFetch('/auth/login', { method: 'POST', body }),
   me: () => apiFetch('/me'),
 
+  phoneStart: (phone, fullName) => apiFetch('/auth/phone', { method: 'POST', body: { phone, full_name: fullName } }),
+
   createReport: (formData) => apiFetch('/reports', { method: 'POST', body: formData }),
+  suggestReport: (formData) => apiFetch('/reports/suggest', { method: 'POST', body: formData }),
+  followReport: (id, token) => apiFetch(`/reports/${id}/follow`, { method: 'POST', body: { token } }),
   myReports: () => apiFetch('/reports/mine'),
   report: (id) => apiFetch(`/reports/${id}`),
   nearby: ({ lat, lng, category }) =>

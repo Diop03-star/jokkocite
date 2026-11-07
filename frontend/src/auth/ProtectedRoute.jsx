@@ -11,7 +11,8 @@ export default function ProtectedRoute({ roles }) {
   const location = useLocation()
 
   if (!user) {
-    return <Navigate to="/connexion" replace state={{ from: location.pathname }} />
+    // Habitants : numéro + code SMS. Mairie : téléphone + mot de passe.
+    return <Navigate to={roles ? '/connexion' : '/suivi'} replace state={{ from: location.pathname }} />
   }
   if (!user.phone_verified) {
     return <Navigate to="/verification" replace state={{ phone: user.phone, from: location.pathname }} />

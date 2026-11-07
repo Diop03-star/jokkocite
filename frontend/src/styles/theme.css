@@ -925,3 +925,237 @@ a {
     grid-template-columns: 1fr;
   }
 }
+
+/* --- Signaler en photo --- */
+.btn-photo {
+  min-height: 60px;
+  font-size: 1.15rem;
+  font-weight: 800;
+  gap: 12px;
+}
+.photo-choice {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  padding: 18px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--brand-soft);
+  color: var(--brand-dark);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.photo-choice-primary {
+  background: var(--brand);
+  color: #fff;
+}
+.photo-choice-icon {
+  width: 52px;
+  height: 52px;
+  flex-shrink: 0;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface);
+  color: var(--brand);
+}
+.photo-choice-primary .photo-choice-icon {
+  background: var(--brand-dark);
+  color: #fff;
+}
+.photo-choice-text {
+  display: grid;
+  gap: 2px;
+}
+.photo-choice-text strong {
+  font-size: 1.1rem;
+}
+.photo-choice-text span {
+  font-size: 0.9rem;
+  opacity: 0.85;
+}
+.photo-hero {
+  width: 100%;
+  max-height: 320px;
+  object-fit: cover;
+  border-radius: var(--radius-sm);
+}
+.ai-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--brand-soft);
+  color: var(--brand);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.ai-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+  color: var(--text-muted);
+}
+.ai-steps li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.ai-steps li.done {
+  color: var(--resolved-text);
+  font-weight: 700;
+}
+.ai-steps li.current {
+  color: var(--text);
+  font-weight: 700;
+}
+.ai-steps .dot {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 2px solid var(--border);
+  box-sizing: border-box;
+}
+.spinner {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 3px solid var(--border);
+  border-top-color: var(--brand);
+  box-sizing: border-box;
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation-duration: 2.4s;
+  }
+}
+.ai-badge {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 12px;
+  background: var(--brand-soft);
+  color: var(--brand-dark);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+.sent-check {
+  justify-self: center;
+  width: 88px;
+  height: 88px;
+  border-radius: 50%;
+  background: var(--resolved-bg);
+  color: var(--resolved);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.sent-check svg {
+  width: 48px;
+  height: 48px;
+}
+.follow-card {
+  background: var(--brand-soft);
+}
+.benefits {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.benefits li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.benefits svg {
+  color: var(--resolved);
+  flex-shrink: 0;
+}
+
+/* Lien de l'en-tête citoyen : « Mes signalements » / « Me connecter » */
+.header-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 22px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--brand-dark);
+  font-weight: 700;
+  font-size: 0.95rem;
+  text-decoration: none;
+  box-shadow: 0 1px 2px rgba(18, 33, 27, 0.06);
+}
+.header-pill-filled {
+  border-color: transparent;
+  background: var(--brand-soft);
+}
+.header-pill:hover {
+  filter: brightness(0.97);
+}
+
+/* Carte publique : le bouton « Signaler en photo » flotte sur la carte, en verre dépoli */
+.map-sheet-docked {
+  pointer-events: none; /* la carte reste manipulable entre les éléments */
+}
+.map-sheet-docked > * {
+  pointer-events: auto;
+}
+.map-sheet-docked .map-legend {
+  position: static;
+  justify-self: start;
+  background: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+.photo-dock {
+  display: grid;
+  gap: 6px;
+  padding: 12px 12px 10px;
+  border-radius: 24px;
+  background: rgba(255, 255, 255, 0.55);
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.75);
+  box-shadow: 0 12px 32px rgba(11, 61, 46, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+.photo-dock .btn-photo {
+  border-radius: 18px;
+  background: rgba(11, 107, 79, 0.92);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 6px 16px rgba(11, 107, 79, 0.35);
+}
+.photo-dock-hint {
+  margin: 0;
+  text-align: center;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--text);
+}
+/* Navigateurs sans flou : un fond plus opaque pour rester lisible */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .photo-dock,
+  .map-sheet-docked .map-legend {
+    background: rgba(255, 255, 255, 0.92);
+  }
+}
+/* Les mentions de la carte (OpenStreetMap) restent visibles au-dessus du bouton */
+.map-wrap:has(.photo-dock) .leaflet-bottom {
+  bottom: 140px;
+}

@@ -10,6 +10,7 @@ et point d'attention sur le risque.
 """
 
 import base64
+import http.client
 import json
 import logging
 import os
@@ -103,6 +104,34 @@ def ai_enabled():
     return bool(_config()["api_key"])
 
 
+CONNECT_TIMEOUT = 2  # secondes par adresse IP : certaines adresses de Google ne répondent pas sur certains réseaux
+
+
+class _QuickConnectHTTPS(http.client.HTTPSConnection):
+    """Essaie chaque adresse du serveur avec un délai court, puis garde le délai normal pour la réponse."""
+
+    def connect(self):
+        read_timeout = self.timeout
+        self.timeout = min(CONNECT_TIMEOUT, read_timeout) if read_timeout else CONNECT_TIMEOUT
+        try:
+            super().connect()
+        finally:
+            self.timeout = read_timeout
+        self.sock.settimeout(read_timeout)
+
+
+class _QuickConnectHandler(urllib.request.HTTPSHandler):
+    def https_open(self, req):
+        return self.do_open(_QuickConnectHTTPS, req, context=self._context)
+
+
+_opener = urllib.request.build_opener(_QuickConnectHandler())
+
+
+def _urlopen(request, timeout):
+    return _opener.open(request, timeout=timeout)
+
+
 def _call_model(config, model, description, landmark, photo_bytes, timeout):
     content = [{"type": "text", "text": f"Description du citoyen : {description}\nRepère : {landmark or 'aucun'}"}]
     if photo_bytes:
@@ -119,7 +148,7 @@ def _call_model(config, model, description, landmark, photo_bytes, timeout):
         data=json.dumps(body).encode(),
         headers={"Authorization": f"Bearer {config['api_key']}", "Content-Type": "application/json"},
     )
-    with urllib.request.urlopen(request, timeout=timeout) as response:
+    with _urlopen(request, timeout=timeout) as response:
         payload = json.load(response)
     return json.loads(payload["choices"][0]["message"]["content"])
 
@@ -149,6 +178,84 @@ def _to_analysis(data, model, category_key, description, landmark):
         relevant=relevant if isinstance(relevant, bool) else None,
         source=model,
     )
+
+
+PHOTO_PROMPT = """Un habitant de Dakar vient de photographier un problème de l'espace public pour le signaler à la mairie.
+Catégories possibles :
+- "proprete" : propreté et assainissement (dépôts sauvages, ordures, poubelles débordantes, caniveaux obstrués, eaux usées)
+- "eclairage" : éclairage et équipements publics (lampadaire éteint ou endommagé, poteau instable, fils électriques, banc ou équipement cassé)
+- "voie" : stationnement gênant et occupation de la voie publique (trottoir bloqué, véhicule gênant, épave, étal sur la voie)
+
+Décris ce que montre la photo, comme si c'était l'habitant qui écrivait. Ne cite aucune personne, aucun visage, aucune plaque.
+Réponds UNIQUEMENT avec un objet JSON, en français, de la forme :
+{
+  "category": "proprete" | "eclairage" | "voie" | null,
+  "title": "titre factuel de 3 à 8 mots",
+  "description": "1 ou 2 phrases simples : ce qu'on voit et la gêne pour les passants"
+}
+"category" vaut null si la photo ne montre pas un problème de l'espace public."""
+
+
+@dataclass
+class PhotoSuggestion:
+    category_key: str | None = None
+    title: str = ""
+    description: str = ""
+    source: str = ""  # nom du modèle, vide si l'IA n'a pas répondu
+
+
+def _call_photo_model(config, model, photo_bytes, timeout):
+    encoded = base64.b64encode(photo_bytes).decode()
+    body = {
+        "model": model,
+        "temperature": 0.2,
+        "response_format": {"type": "json_object"},
+        "messages": [
+            {"role": "system", "content": PHOTO_PROMPT},
+            {"role": "user", "content": [{"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{encoded}"}}]},
+        ],
+    }
+    request = urllib.request.Request(
+        f"{config['base_url']}/chat/completions",
+        data=json.dumps(body).encode(),
+        headers={"Authorization": f"Bearer {config['api_key']}", "Content-Type": "application/json"},
+    )
+    with _urlopen(request, timeout=timeout) as response:
+        payload = json.load(response)
+    return json.loads(payload["choices"][0]["message"]["content"])
+
+
+def suggest_from_photo(photo_bytes):
+    """
+    Propose catégorie, titre et description à partir de la seule photo, avant l'envoi.
+    Ne lève jamais d'exception : sans IA, on renvoie une suggestion vide et l'habitant remplit lui-même.
+    """
+    config = _config()
+    if not config["api_key"] or not photo_bytes:
+        return PhotoSuggestion()
+    started = time.monotonic()
+    for model in config["models"]:
+        remaining = config["budget"] - (time.monotonic() - started)
+        if remaining < 1:
+            break
+        try:
+            data = _call_photo_model(config, model, photo_bytes, timeout=min(config["timeout"], remaining))
+        except urllib.error.HTTPError as error:
+            logger.warning("Suggestion photo en échec avec %s : %s", model, explain_http_error(error.code))
+            continue
+        except Exception as error:  # délai, réseau, JSON invalide : modèle suivant
+            logger.warning("Suggestion photo en échec avec %s (%s)", model, type(error).__name__)
+            continue
+        if not isinstance(data, dict):
+            continue
+        category = data.get("category")
+        return PhotoSuggestion(
+            category_key=category if category in CATEGORY_KEYS else None,
+            title=_clean_text(data.get("title"), 80),
+            description=_clean_text(data.get("description"), 400),
+            source=model,
+        )
+    return PhotoSuggestion()
 
 
 def analyze_report(category_key, description, landmark="", photo_bytes=None):
