@@ -45,10 +45,10 @@ REPORTS = [
     # --- Zone de 6 signalements proches autour du marché Tilène (Médina) ---
     ("proprete", "Grand dépôt sauvage d'ordures qui bloque l'entrée du marché", "entrée du marché Tilène", "Médina", 0, 0, 2, NEW, None, 14),
     ("proprete", "Poubelle débordante, les sacs sont éventrés", "à côté de la pharmacie", "Médina", 30, 25, 1.5, NEW, None, 6),
-    ("proprete", "Caniveau bouché, l'eau stagne et ça sent mauvais", "rue 11 x 22", "Médina", -35, 20, 1, NEW, None, 3),
+    ("proprete", "Tas d'ordures brûlé, la fumée gêne les passants", "rue 11 x 22", "Médina", -35, 20, 1, NEW, None, 3),
     ("proprete", "Sacs d'ordures déposés contre le mur depuis hier", "derrière les étals de poisson", "Médina", 45, -30, 0.8, NEW, None, 2),
     ("proprete", "Déchets du marché laissés sur le trottoir", "sortie côté boulevard", "Médina", -20, -45, 0.5, NEW, None, 1),
-    ("proprete", "Eaux usées qui coulent sur la chaussée", "devant la boutique de tissus", "Médina", 60, 40, 0.3, NEW, None, 0),
+    ("proprete", "Sachets plastiques et déchets éparpillés sur la chaussée", "devant la boutique de tissus", "Médina", 60, 40, 0.3, NEW, None, 0),
     # --- 2 dossiers en retard (plus de 72 h sans résolution) ---
     ("eclairage", "Poteau électrique penché avec des fils qui pendent, danger pour les enfants", "près de l'école élémentaire", "HLM", 0, 0, 5, IN_PROGRESS, None, 9),
     ("voie", "Épave de voiture abandonnée sur le trottoir depuis des semaines", "avenue Cheikh Anta Diop", "Fann", 0, 0, 4.5, ASSIGNED, None, 4),
@@ -56,18 +56,18 @@ REPORTS = [
     ("eclairage", "Lampadaire éteint, la rue est noire le soir", "rue 10", "Point E", 0, 0, 2.5, IN_PROGRESS, None, 5),
     ("voie", "Car rapide garé sur le trottoir, les piétons marchent sur la route", "arrêt de bus", "Colobane", 0, 0, 1.2, IN_PROGRESS, None, 7),
     ("proprete", "Dépôt de gravats et de déchets de chantier", "terrain vague", "Grand Yoff", 0, 0, 2, ASSIGNED, None, 2),
-    ("eclairage", "Banc public cassé, une planche est tombée", "place du marché", "Sicap Liberté", 0, 0, 1.8, ASSIGNED, None, 1),
+    ("equipements", "Banc public cassé, une planche est tombée", "place du marché", "Sicap Liberté", 0, 0, 1.8, ASSIGNED, None, 1),
     ("voie", "Étal installé sur toute la largeur du trottoir", "rond-point", "Parcelles Assainies", 0, 0, 1, ASSIGNED, None, 3),
     ("eclairage", "Trois lampadaires en panne sur la corniche", "corniche ouest", "Ouakam", 0, 0, 0.6, IN_PROGRESS, None, 8),
     # --- Nouveaux ---
     ("voie", "Camion stationné devant le passage piéton", "carrefour", "Plateau", 0, 0, 0.4, NEW, None, 1),
-    ("proprete", "Poubelles renversées par le vent", "près de la mosquée", "Yoff", 0, 0, 0.2, NEW, None, 0),
+    ("inondation", "Caniveau bouché, l'eau stagne et ça sent mauvais", "près de la mosquée", "Yoff", 0, 0, 0.2, NEW, None, 2),
     ("eclairage", "Lampadaire qui clignote toute la nuit", "rue principale", "Fass", 0, 0, 0.7, NEW, None, 0),
     # --- Réglés, avec photo avant / après ---
     ("proprete", "Dépôt sauvage près de l'arrêt de bus", "arrêt de bus", "Plateau", 0, 0, 12, RESOLVED, 1.5, 6),
     ("eclairage", "Lampadaire tombé après l'orage", "rue 7", "Point E", 0, 0, 15, RESOLVED, 2.5, 11),
     ("voie", "Voiture garée sur le trottoir devant l'école", "devant l'école", "Sicap Liberté", 0, 0, 8, RESOLVED, 0.8, 3),
-    ("proprete", "Caniveau obstrué par du sable", "avenue Blaise Diagne", "Médina", 400, 300, 20, RESOLVED, 4, 5),
+    ("inondation", "Caniveau obstrué par du sable", "avenue Blaise Diagne", "Médina", 400, 300, 20, RESOLVED, 4, 5),
     ("proprete", "Ordures accumulées au bord de la plage", "plage", "Yoff", 0, 0, 18, RESOLVED, 5.5, 9),
     ("eclairage", "Fils électriques à nu sur un poteau", "marché", "Grand Yoff", 0, 0, 10, RESOLVED, 1, 12),
     ("voie", "Étals qui bloquent le passage des piétons", "marché", "HLM", 0, 0, 6, RESOLVED, 2, 2),
@@ -81,11 +81,13 @@ REPORT_PHOTOS = {
 }
 
 AGENT_NOTES = {
-    "proprete": "Dépôt enlevé et zone nettoyée par l'équipe de propreté.",
-    "eclairage": "Lampadaire réparé et poteau sécurisé par l'équipe d'éclairage.",
+    "proprete": "Dépôt enlevé et zone nettoyée par l'équipe de la SONAGED.",
+    "inondation": "Caniveau curé par l'équipe de l'ONAS, l'eau s'écoule à nouveau.",
+    "equipements": "Planche remplacée par les services techniques de la commune.",
+    "eclairage": "Lampadaire réparé et poteau sécurisé par l'équipe d'éclairage de la Ville.",
     "voie": "Véhicule déplacé et passage piéton dégagé, propriétaire averti.",
 }
-COLORS = {"proprete": (139, 115, 85), "eclairage": (70, 80, 100), "voie": (120, 120, 115)}
+COLORS = {"proprete": (139, 115, 85), "eclairage": (70, 80, 100), "voie": (120, 120, 115), "inondation": (60, 110, 130), "equipements": (110, 100, 80)}
 
 
 def _meters_to_degrees(north_m, east_m):
@@ -121,6 +123,8 @@ def illustration(category_key, seed, after=False):
         draw.ellipse([560 + lean, 220, 660 + lean, 290], fill=(255, 220, 90) if after else (120, 120, 120))
         if not after:
             draw.line([(670, 300), (760, 520), (720, 640)], fill=(20, 20, 20), width=6)
+    if category_key == "inondation" and not after:
+        draw.ellipse([180, 560, 1020, 800], fill=(110, 140, 120))  # eau stagnante
     if category_key == "voie":
         x = 380 if not after else 820
         y = 420 if not after else 600

@@ -14,6 +14,7 @@ from django.db import transaction
 
 from accounts.models import User
 from communes.models import Category, Commune, Neighborhood, Service
+from reports.models import Report
 
 COMMUNE_NAME = "Dakar (prototype)"
 
@@ -33,21 +34,34 @@ NEIGHBORHOODS = [
     ("Parcelles Assainies", 14.7600, -17.4400),
 ]
 
+# Qui traite quoi à Dakar (d'après un directeur de la Ville, 7 nov. 2026) : la Ville de Dakar
+# ne gère que l'éclairage public ; la propreté relève de la SONAGED, l'assainissement de l'ONAS,
+# et le reste des communes. Chaque structure affecte ensuite ses propres agents.
 SERVICES = [
-    "Service propreté",
-    "Service éclairage",
-    "Service voirie",
-    "Service assainissement",
-    "Service équipements",
-    "Accueil et orientation",
+    "SONAGED",
+    "Ville de Dakar · Éclairage public",
+    "ONAS",
+    "Commune · Voirie",
+    "Commune · Équipements",
+    "Commune · Accueil et orientation",
 ]
+
+# Anciens noms génériques (avant le 7 nov.) : leurs dossiers et agents passent à la vraie structure.
+RENAMED_SERVICES = {
+    "Service propreté": "SONAGED",
+    "Service éclairage": "Ville de Dakar · Éclairage public",
+    "Service voirie": "Commune · Voirie",
+    "Service assainissement": "ONAS",
+    "Service équipements": "Commune · Équipements",
+    "Accueil et orientation": "Commune · Accueil et orientation",
+}
 
 CATEGORIES = [
     {
         "key": "proprete",
-        "label": "Propreté et assainissement",
+        "label": "Propreté : ordures, dépôts sauvages, poubelles",
         "short_label": "Propreté",
-        "service": "Service propreté",
+        "service": "SONAGED",
         "base_priority": 1,
         "urgent_keywords": "",
         "sla_hours": 72,
@@ -56,7 +70,7 @@ CATEGORIES = [
         "key": "eclairage",
         "label": "Éclairage public",
         "short_label": "Éclairage",
-        "service": "Service éclairage",
+        "service": "Ville de Dakar · Éclairage public",
         "base_priority": 2,
         "urgent_keywords": "instable, tombé, fils, danger",
         "sla_hours": 72,
@@ -65,16 +79,16 @@ CATEGORIES = [
         "key": "voie",
         "label": "Stationnement gênant et occupation de la voie publique",
         "short_label": "Voie",
-        "service": "Service voirie",
+        "service": "Commune · Voirie",
         "base_priority": 1,
         "urgent_keywords": "",
         "sla_hours": 72,
     },
     {
         "key": "inondation",
-        "label": "Inondations et eaux stagnantes",
-        "short_label": "Inondation",
-        "service": "Service assainissement",
+        "label": "Assainissement : caniveaux bouchés, eaux usées, inondations",
+        "short_label": "Assainissement",
+        "service": "ONAS",
         "base_priority": 2,
         "urgent_keywords": "maison, école, enfant, bloqué, monte, moustique",
         "sla_hours": 48,
@@ -83,7 +97,7 @@ CATEGORIES = [
         "key": "chaussee",
         "label": "Chaussée et trottoirs abîmés (nids-de-poule, regards ouverts)",
         "short_label": "Chaussée",
-        "service": "Service voirie",
+        "service": "Commune · Voirie",
         "base_priority": 1,
         "urgent_keywords": "regard, profond, accident, enfant, danger",
         "sla_hours": 120,
@@ -92,7 +106,7 @@ CATEGORIES = [
         "key": "equipements",
         "label": "Équipements publics (écoles, marchés, terrains, bancs)",
         "short_label": "Équipements",
-        "service": "Service équipements",
+        "service": "Commune · Équipements",
         "base_priority": 1,
         "urgent_keywords": "danger, effondr, fissur, enfant",
         "sla_hours": 120,
@@ -101,9 +115,9 @@ CATEGORIES = [
         # Ce que la mairie ne gère pas (eau, électricité, téléphone) : on oriente l'habitant
         # vers le bon organisme, et la mairie garde une trace des problèmes de sa commune.
         "key": "hors_mairie",
-        "label": "Hors mairie : eau, électricité, téléphone",
-        "short_label": "Hors mairie",
-        "service": "Accueil et orientation",
+        "label": "Autres organismes : eau, électricité, téléphone",
+        "short_label": "Autres",
+        "service": "Commune · Accueil et orientation",
         "base_priority": 1,
         "urgent_keywords": "fils, danger, inond",
         "sla_hours": 168,
@@ -112,9 +126,9 @@ CATEGORIES = [
 
 # Comptes de démonstration (mot de passe commun, uniquement pour la démo).
 USERS = [
-    {"phone": "770000001", "full_name": "Admin Mairie", "role": User.Role.ADMIN, "service": None},
-    {"phone": "770000002", "full_name": "Moussa Ndiaye", "role": User.Role.AGENT, "service": "Service propreté"},
-    {"phone": "770000003", "full_name": "Fatou Sarr", "role": User.Role.AGENT, "service": "Service éclairage"},
+    {"phone": "770000001", "full_name": "Admin JokkoCité", "role": User.Role.ADMIN, "service": None},
+    {"phone": "770000002", "full_name": "Moussa Ndiaye", "role": User.Role.AGENT, "service": "SONAGED"},
+    {"phone": "770000003", "full_name": "Fatou Sarr", "role": User.Role.AGENT, "service": "Ville de Dakar · Éclairage public"},
     {"phone": "770000011", "full_name": "Awa Diop", "role": User.Role.CITIZEN, "service": None},
     {"phone": "770000012", "full_name": "Ibrahima Fall", "role": User.Role.CITIZEN, "service": None},
     {"phone": "770000013", "full_name": "Mariama Ba", "role": User.Role.CITIZEN, "service": None},
@@ -134,6 +148,20 @@ class Command(BaseCommand):
             Neighborhood.objects.update_or_create(
                 commune=commune, name=name, defaults={"center_lat": lat, "center_lng": lng}
             )
+
+        for old_name, new_name in RENAMED_SERVICES.items():
+            old = Service.objects.filter(commune=commune, name=old_name).first()
+            if old is None:
+                continue
+            new = Service.objects.filter(commune=commune, name=new_name).first()
+            if new is None:
+                old.name = new_name
+                old.save(update_fields=["name"])
+            else:
+                Report.objects.filter(assigned_service=old).update(assigned_service=new)
+                User.objects.filter(service=old).update(service=new)
+                Category.objects.filter(default_service=old).update(default_service=new)
+                old.delete()
 
         services = {}
         for name in SERVICES:

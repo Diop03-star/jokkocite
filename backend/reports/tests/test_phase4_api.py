@@ -174,12 +174,12 @@ class Phase4Tests(APITestCase):
         self.assertEqual(len(zones), 1)
         self.assertEqual(zones[0]["count"], 2)
         self.assertEqual({r["id"] for r in zones[0]["reports"]}, {a.pk, b.pk})
-        self.assertEqual(zones[0]["suggested_service"]["name"], "Service propreté")
+        self.assertEqual(zones[0]["suggested_service"]["name"], "SONAGED")
 
     def test_zone_assign_assigns_all(self):
         a = self.make_report()
         b = self.make_report(lat=14.68 + STEP_50M)
-        service = Service.objects.get(name="Service voirie")
+        service = Service.objects.get(name="Commune · Voirie")
         self.client.force_authenticate(self.agent)
         response = self.client.post(
             "/api/agent/zones/assign", {"report_ids": [a.pk, b.pk], "assigned_service": service.pk}, format="json"
@@ -193,7 +193,7 @@ class Phase4Tests(APITestCase):
     def test_zone_assign_to_default_service_still_moves_new_to_assigned(self):
         # Le service propreté est déjà pré-rempli par la catégorie : l'affectation explicite compte quand même.
         a = self.make_report()
-        service = Service.objects.get(name="Service propreté")
+        service = Service.objects.get(name="SONAGED")
         self.assertEqual(a.assigned_service, service)
         self.client.force_authenticate(self.agent)
         self.client.post("/api/agent/zones/assign", {"report_ids": [a.pk], "assigned_service": service.pk}, format="json")

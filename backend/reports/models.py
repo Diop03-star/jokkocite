@@ -226,7 +226,7 @@ class Report(models.Model):
         if user.is_municipal:
             raise ValidationError("Les agents traitent ce dossier depuis l'espace mairie.")
         if not self.citizen_action_allowed:
-            raise ValidationError("Ce problème doit être traité par les services de la mairie.")
+            raise ValidationError("Ce problème doit être traité par la structure responsable.")
         claimer = self.active_claimer_id()
         if claimer == user.pk:
             return None

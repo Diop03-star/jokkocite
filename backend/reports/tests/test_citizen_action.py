@@ -102,7 +102,7 @@ class CitizenActionTests(APITestCase):
         report = self.make_report(category=self.lighting)
         response = self.claim(report, self.neighbor)
         self.assertEqual(response.status_code, 400)
-        self.assertIn("services de la mairie", response.data["detail"])
+        self.assertIn("structure responsable", response.data["detail"])
 
     def test_claim_refused_for_agents(self):
         report = self.make_report()

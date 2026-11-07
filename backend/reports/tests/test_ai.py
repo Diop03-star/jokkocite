@@ -77,7 +77,7 @@ class AnalyzeReportTests(SimpleTestCase):
     @mock.patch("reports.services.ai._urlopen")
     def test_falls_back_to_keywords_when_all_models_fail(self, urlopen):
         urlopen.side_effect = [http_error(429), TimeoutError()]
-        analysis = analyze_report("proprete", "Caniveau bouché")
+        analysis = analyze_report("inondation", "Caniveau bouché")
         self.assertEqual(analysis.source, KEYWORDS_SOURCE)
         self.assertEqual(analysis.title, "Caniveau obstrué")
         # La cause est expliquée, modèle par modèle

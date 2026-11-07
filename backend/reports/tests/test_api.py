@@ -69,7 +69,7 @@ class ReportApiTests(APITestCase):
         self.assertEqual(report.status, Report.Status.NEW)
         self.assertEqual(report.title, "Dépôt sauvage · en face de la pharmacie")
         self.assertEqual(report.neighborhood.name, "Plateau")  # déduit du GPS
-        self.assertEqual(report.assigned_service.name, "Service propreté")  # table de correspondance
+        self.assertEqual(report.assigned_service.name, "SONAGED")  # table de correspondance
         self.assertEqual(report.suggested_category.key, "proprete")
         self.assertEqual(report.priority, Report.Priority.LOW)
         self.assertEqual(report.events.get().type, ReportEvent.Type.CREATED)

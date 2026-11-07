@@ -15,7 +15,7 @@ class SuggestCategoryTests(SimpleTestCase):
 
 class GenerateTitleTests(SimpleTestCase):
     def test_keyword_title_with_landmark(self):
-        title = generate_title("proprete", "Caniveau bouché, ça déborde", "  près de   l'école ")
+        title = generate_title("inondation", "Caniveau bouché, ça déborde", "  près de   l'école ")
         self.assertEqual(title, "Caniveau obstrué · près de l'école")
 
     def test_default_title_when_keyword_belongs_to_other_category(self):
@@ -38,8 +38,10 @@ class NewCategoriesKeywordTests(SimpleTestCase):
         self.assertEqual(suggest_category_key("Fuite d’eau devant la boutique"), "hors_mairie")
         self.assertEqual(suggest_category_key("Coupure Senelec depuis hier"), "hors_mairie")
 
-    def test_caniveau_stays_cleanliness(self):
-        self.assertEqual(suggest_category_key("Caniveau bouché, l'eau stagne"), "proprete")
+    def test_caniveau_goes_to_sanitation(self):
+        # L'assainissement (caniveaux, égouts) relève de l'ONAS, pas de la SONAGED.
+        self.assertEqual(suggest_category_key("Caniveau bouché, l'eau stagne"), "inondation")
+        self.assertEqual(suggest_category_key("Égout qui déborde"), "inondation")
 
     def test_verb_regarder_is_not_a_manhole(self):
         self.assertEqual(suggest_category_key("Regardez ce lampadaire éteint"), "eclairage")

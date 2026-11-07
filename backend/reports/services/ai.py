@@ -32,13 +32,13 @@ DEFAULT_MODELS = "gemini-flash-lite-latest,gemini-flash-latest"
 
 # Une seule liste pour les deux prompts : ajouter une catégorie ici suffit côté IA.
 CATEGORIES_FOR_AI = {
-    "proprete": "propreté et assainissement (dépôts sauvages, ordures, poubelles débordantes, caniveaux obstrués, eaux usées)",
+    "proprete": "propreté, gérée par la SONAGED (dépôts sauvages, ordures, poubelles débordantes, déchets)",
     "eclairage": "éclairage public (lampadaire éteint ou endommagé, poteau instable, fils électriques)",
     "voie": "stationnement gênant et occupation de la voie publique (trottoir bloqué, véhicule gênant, épave, étal sur la voie)",
-    "inondation": "inondations et eaux stagnantes (rue ou quartier inondé, eau de pluie qui ne s'évacue pas, mare d'eau)",
+    "inondation": "assainissement, géré par l'ONAS (caniveau bouché ou obstrué, égout, eaux usées, rue ou quartier inondé, eau stagnante)",
     "chaussee": "chaussée et trottoirs abîmés (nid-de-poule, trou, regard sans couvercle, trottoir cassé, route affaissée)",
     "equipements": "équipements publics de la commune (école, marché, terrain de sport, aire de jeux, banc, toilettes publiques, cimetière)",
-    "hors_mairie": "réseaux gérés hors mairie (fuite ou coupure d'eau, coupure d'électricité, compteur, câble téléphonique)",
+    "hors_mairie": "réseaux gérés par d'autres organismes (fuite ou coupure d'eau, coupure d'électricité, compteur, câble téléphonique)",
 }
 CATEGORY_KEYS = tuple(CATEGORIES_FOR_AI)
 _CATEGORY_LINES = "\n".join(f'- "{key}" : {text}' for key, text in CATEGORIES_FOR_AI.items())

@@ -130,7 +130,7 @@ export default function MyReports() {
                   <ProgressSteps status={report.status} />
                   <p style={{ margin: 0, fontSize: '0.95rem' }}>
                     {[
-                      report.status !== 'new' && report.service && t.team(report.service.replace(/^Service /, '')),
+                      report.status !== 'new' && report.service && t.team(report.service),
                       report.confirmations_count > 0 && t.confirmations(report.confirmations_count),
                     ]
                       .filter(Boolean)

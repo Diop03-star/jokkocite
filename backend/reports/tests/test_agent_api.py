@@ -28,7 +28,7 @@ class AgentApiTests(APITestCase):
         cls.admin = User.objects.get(phone="770000001")
         cls.cleanliness = Category.objects.get(key="proprete")
         cls.lighting = Category.objects.get(key="eclairage")
-        cls.lighting_service = Service.objects.get(name="Service éclairage")
+        cls.lighting_service = Service.objects.get(name="Ville de Dakar · Éclairage public")
 
     @classmethod
     def tearDownClass(cls):
@@ -124,7 +124,7 @@ class AgentApiTests(APITestCase):
         self.assertEqual(report.status, Report.Status.ASSIGNED)
         self.assertEqual(report.assigned_agent, self.agent)
         event = report.events.get(type=ReportEvent.Type.ASSIGNED)
-        self.assertIn("Service éclairage", event.comment)
+        self.assertIn("Ville de Dakar · Éclairage public", event.comment)
 
     def test_status_and_comment(self):
         report = self.make_report()

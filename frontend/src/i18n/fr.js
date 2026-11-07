@@ -29,10 +29,10 @@ export const fr = {
     text: 'Appelez directement : police 17 · pompiers 18 · SAMU 1515.',
   },
 
-  // Catégorie « Hors mairie » : la mairie enregistre et oriente vers le bon organisme.
+  // Catégorie « Autres organismes » : JokkoCité enregistre et oriente vers le bon organisme.
   outsideMairie: {
     title: 'Ce problème dépend d’un autre organisme',
-    text: 'Eau : SEN’EAU. Électricité : Senelec. Égouts : ONAS. Contactez-les aussi directement : votre signalement aide la mairie à suivre les problèmes de la commune.',
+    text: 'Eau : SEN’EAU. Électricité : Senelec. Contactez-les aussi directement : votre signalement aide votre commune à suivre les problèmes du quartier.',
   },
 
   // Statuts internes (agent)
@@ -133,7 +133,7 @@ export const fr = {
       position: 'la position ou le quartier',
       photo: 'la photo',
     },
-    success: (service) => `Signalement envoyé au ${service.toLowerCase()}. Vous serez informé de son avancement.`,
+    success: (service) => `Signalement transmis à : ${service}. Vous serez informé de son avancement.`,
     // Parcours en photo
     photoTitle: 'Montrez-nous le problème',
     photoIntro: 'Ordures, lampadaire éteint, trou dans la route… Une photo nette suffit.',
@@ -157,7 +157,7 @@ export const fr = {
     changePhotoLink: 'Changer de photo',
     // Après l'envoi
     sentTitle: "Merci, c'est envoyé",
-    sentIntro: 'La mairie a reçu votre signalement. Vous le verrez passer de « Reçu » à « Réglé » sur la carte.',
+    sentIntro: 'Le service responsable a reçu votre signalement. Vous le verrez passer de « Reçu » à « Réglé » sur la carte.',
     followTitle: 'Être prévenu de la suite ?',
     followIntro: "Laissez votre numéro : un SMS à chaque étape, jusqu'à « Réglé ».",
     followButton: 'Suivre mon dossier',
@@ -171,7 +171,7 @@ export const fr = {
     intro: "Votre nom et votre numéro suffisent : pas de mot de passe. Nous vous envoyons un code par SMS pour vérifier.",
     phone: 'Numéro',
     benefits: [
-      'Un SMS quand la mairie prend en charge',
+      'Un SMS quand le service responsable prend en charge',
       "Un SMS quand c'est réglé",
       'Tous vos signalements au même endroit',
     ],
@@ -190,7 +190,7 @@ export const fr = {
     tabs: { all: 'Tous', open: 'En cours', resolved: 'Réglés' },
     empty: "Vous n'avez encore rien signalé.",
     emptyTab: 'Aucun signalement dans cet onglet.',
-    team: (service) => `Équipe ${service} affectée`,
+    team: (service) => `Pris en charge par ${service}`,
     confirmations: (n) => (n > 1 ? `${n} confirmations` : `${n} confirmation`),
     beforeAfter: "Voir l'avant / après →",
     details: 'Voir le dossier →',
@@ -297,7 +297,7 @@ export const fr = {
     afterAlt: "Photo de preuve de l'intervention",
     steps: {
       new: 'Signalé',
-      assigned: (service) => (service ? `Affecté au ${service.toLowerCase()}` : 'Affecté au service'),
+      assigned: (service) => (service ? `Transmis à ${service}` : 'Transmis au service responsable'),
       in_progress: 'Intervention en cours',
       resolved: 'Réglé',
     },
@@ -306,14 +306,14 @@ export const fr = {
     confirmResolved: "Confirmer : c'est réglé",
     stillThere: 'Toujours là',
     thanks: "Merci ! Vous avez confirmé que c'est réglé.",
-    reopened: 'Dossier rouvert : la mairie est prévenue.',
+    reopened: 'Dossier rouvert : le service responsable est prévenu.',
     stillThereConfirm: 'Le problème est toujours là ? Le dossier sera rouvert.',
     resolvedByCitizen: '🤝 Réglé par les habitants',
     citizenNote: "Mot de l'habitant",
     action: {
       title: 'Vous pouvez le régler vous-même ?',
       intro:
-        'Pour un petit problème de propreté, vous ou vos voisins pouvez agir. Vous aurez 48 h pour envoyer une photo de preuve. La mairie reste prévenue et peut intervenir.',
+        'Pour un petit problème de propreté, vous ou vos voisins pouvez agir. Vous aurez 48 h pour envoyer une photo de preuve. Le service responsable reste prévenu et peut intervenir.',
       claim: "Je m'en occupe",
       loginToClaim: "Se connecter pour s'en occuper",
       claimedByOther: (until) => `🤝 Un habitant s’en occupe jusqu’au ${until}.`,
@@ -325,7 +325,7 @@ export const fr = {
       release: 'Je ne peux plus m’en occuper',
       claimed: 'Merci ! Vous avez 48 h pour envoyer la photo de preuve.',
       resolved: 'Merci ! Le problème est marqué « Réglé par les habitants ».',
-      released: 'C’est noté : le dossier reste suivi par la mairie.',
+      released: 'C’est noté : le dossier reste suivi par le service responsable.',
     },
   },
 
