@@ -6,6 +6,7 @@ variables d'environnement (fichier .env en local, tableau de bord Render en lign
 """
 
 import os
+import sys
 from datetime import timedelta
 from pathlib import Path
 
@@ -16,6 +17,11 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # Le fichier .env du projet l'emporte sur les variables Windows/macOS du même nom (ex. une vieille LLM_API_KEY).
 # En ligne (Render), il n'y a pas de fichier .env : seules les variables du service comptent.
 load_dotenv(BASE_DIR / ".env", override=True)
+
+# Les tests n'appellent jamais la vraie IA (lent, payant, dépend du réseau) : ils la simulent.
+if len(sys.argv) > 1 and sys.argv[1] == "test":
+    os.environ["LLM_API_KEY"] = ""
+    os.environ["GEMINI_API_KEY"] = ""
 
 
 def env_bool(name, default=False):

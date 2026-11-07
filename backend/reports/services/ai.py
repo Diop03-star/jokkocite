@@ -17,6 +17,8 @@ import os
 import time
 import urllib.error
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import TimeoutError as FutureTimeout
 from dataclasses import dataclass
 
 from .priority import normalize
@@ -225,7 +227,7 @@ def _call_photo_model(config, model, photo_bytes, timeout):
     return json.loads(payload["choices"][0]["message"]["content"])
 
 
-def suggest_from_photo(photo_bytes):
+def _suggest_from_photo(photo_bytes):
     """
     Propose catégorie, titre et description à partir de la seule photo, avant l'envoi.
     Ne lève jamais d'exception : sans IA, on renvoie une suggestion vide et l'habitant remplit lui-même.
@@ -258,7 +260,7 @@ def suggest_from_photo(photo_bytes):
     return PhotoSuggestion()
 
 
-def analyze_report(category_key, description, landmark="", photo_bytes=None):
+def _analyze_report(category_key, description, landmark="", photo_bytes=None):
     """
     Analyse un signalement. Essaie chaque modèle dans l'ordre, dans la limite d'un budget de temps,
     puis retombe sur les mots-clés. Ne lève jamais d'exception.
@@ -291,3 +293,42 @@ def analyze_report(category_key, description, landmark="", photo_bytes=None):
         failures.append("délai total dépassé avant d'essayer un modèle")
     logger.warning("IA indisponible, repli sur les mots-clés : %s", " ; ".join(failures))
     return keyword_analysis(category_key, description, landmark, failure=" ; ".join(failures))
+
+
+# --- Limite de temps stricte -------------------------------------------------------------
+# Les délais réseau de Python portent sur chaque opération (DNS, connexion, lecture), pas sur le total :
+# un appel peut donc rester bloqué bien plus longtemps que prévu. L'appel tourne dans un fil à part
+# et, passé la limite, on répond sans l'IA : l'habitant n'attend jamais plus de quelques secondes.
+_executor = ThreadPoolExecutor(max_workers=4, thread_name_prefix="ia")
+
+
+def _deadline():
+    return _config()["budget"] + 1
+
+
+def suggest_from_photo(photo_bytes):
+    """Suggestion à partir de la photo, jamais plus longue que LLM_TOTAL_BUDGET (+1 s)."""
+    future = _executor.submit(_suggest_from_photo, photo_bytes)
+    try:
+        return future.result(timeout=_deadline())
+    except FutureTimeout:
+        logger.warning("Suggestion photo : délai total dépassé, on continue sans l'IA")
+    except Exception as error:  # ne jamais casser le parcours de l'habitant
+        logger.warning("Suggestion photo en échec (%s)", type(error).__name__)
+    return PhotoSuggestion()
+
+
+def analyze_report(category_key, description, landmark="", photo_bytes=None):
+    """
+    Analyse un signalement, avec repli sur les mots-clés. Ne lève jamais d'exception
+    et ne dépasse jamais LLM_TOTAL_BUDGET (+1 s), même si le réseau reste bloqué.
+    """
+    future = _executor.submit(_analyze_report, category_key, description, landmark, photo_bytes)
+    try:
+        return future.result(timeout=_deadline())
+    except FutureTimeout:
+        failure = "délai total dépassé (réseau bloqué vers le service d'IA)"
+    except Exception as error:
+        failure = f"erreur inattendue ({type(error).__name__})"
+    logger.warning("IA indisponible, repli sur les mots-clés : %s", failure)
+    return keyword_analysis(category_key, description, landmark, failure=failure)
