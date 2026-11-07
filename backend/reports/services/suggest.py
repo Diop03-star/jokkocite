@@ -9,6 +9,16 @@ from .priority import normalize
 
 # Mots-clés → (clé de catégorie, titre court). L'ordre compte : le premier trouvé l'emporte.
 KEYWORDS = [
+    # Eau et électricité du réseau : la mairie oriente vers le bon organisme.
+    ("fuite", "hors_mairie", "Fuite d'eau"),
+    ("conduite", "hors_mairie", "Conduite d'eau endommagée"),
+    ("coupure", "hors_mairie", "Coupure du réseau"),
+    ("compteur", "hors_mairie", "Compteur endommagé"),
+    ("senelec", "hors_mairie", "Problème électrique (Senelec)"),
+    ("sen'eau", "hors_mairie", "Problème d'eau (SEN'EAU)"),
+    ("seneau", "hors_mairie", "Problème d'eau (SEN'EAU)"),
+    ("inond", "inondation", "Zone inondée"),
+    ("submerg", "inondation", "Zone inondée"),
     ("depot sauvage", "proprete", "Dépôt sauvage"),
     ("ordure", "proprete", "Dépôt d'ordures"),
     ("dechet", "proprete", "Dépôt de déchets"),
@@ -17,13 +27,28 @@ KEYWORDS = [
     ("egout", "proprete", "Égout bouché"),
     ("eaux usees", "proprete", "Eaux usées"),
     ("odeur", "proprete", "Mauvaises odeurs"),
+    ("eau stagn", "inondation", "Eau stagnante"),
+    ("stagne", "inondation", "Eau stagnante"),
+    ("flaque", "inondation", "Eau stagnante"),
+    ("nid de poule", "chaussee", "Nid-de-poule"),
+    ("nid-de-poule", "chaussee", "Nid-de-poule"),
+    ("nids de poule", "chaussee", "Nids-de-poule"),
+    ("nids-de-poule", "chaussee", "Nids-de-poule"),
+    ("regard ouvert", "chaussee", "Regard ouvert"),
+    ("regard sans", "chaussee", "Regard sans couvercle"),
+    ("couvercle", "chaussee", "Regard sans couvercle"),
+    ("chaussee", "chaussee", "Chaussée abîmée"),
+    ("goudron", "chaussee", "Chaussée abîmée"),
+    ("bitume", "chaussee", "Chaussée abîmée"),
+    ("affaiss", "chaussee", "Chaussée affaissée"),
+    ("trottoir casse", "chaussee", "Trottoir cassé"),
+    ("trottoir abime", "chaussee", "Trottoir abîmé"),
     ("lampadaire", "eclairage", "Lampadaire en panne"),
     ("eclairage", "eclairage", "Éclairage défaillant"),
     ("lumiere", "eclairage", "Éclairage défaillant"),
     ("ampoule", "eclairage", "Éclairage défaillant"),
     ("poteau", "eclairage", "Poteau endommagé"),
     ("fils", "eclairage", "Fils électriques dangereux"),
-    ("banc", "eclairage", "Équipement détérioré"),
     # Les mots les plus précis d'abord : « épave … sur le trottoir » doit donner « Épave », pas « Trottoir ».
     ("epave", "voie", "Épave sur la voie"),
     ("trottoir", "voie", "Trottoir bloqué"),
@@ -34,6 +59,14 @@ KEYWORDS = [
     ("etal", "voie", "Occupation de la voie publique"),
     ("chantier", "voie", "Chantier sur la voie"),
     ("pieton", "voie", "Passage piéton bloqué"),
+    ("banc", "equipements", "Banc public détérioré"),
+    ("aire de jeu", "equipements", "Aire de jeux détériorée"),
+    ("toilettes publiques", "equipements", "Toilettes publiques hors service"),
+    ("terrain de", "equipements", "Terrain public détérioré"),
+    ("stade", "equipements", "Stade détérioré"),
+    ("cimetiere", "equipements", "Cimetière mal entretenu"),
+    ("fontaine", "equipements", "Fontaine publique hors service"),
+    ("salle de classe", "equipements", "École détériorée"),
 ]
 
 # Titre par défaut si aucun mot-clé ne correspond
@@ -41,6 +74,10 @@ DEFAULT_TITLES = {
     "proprete": "Problème de propreté",
     "eclairage": "Problème d'éclairage",
     "voie": "Voie publique encombrée",
+    "inondation": "Eau stagnante",
+    "chaussee": "Chaussée abîmée",
+    "equipements": "Équipement public détérioré",
+    "hors_mairie": "Problème de réseau (eau, électricité)",
 }
 
 MAX_TITLE_LENGTH = 80

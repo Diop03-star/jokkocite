@@ -232,6 +232,9 @@ export default function NewReport() {
           </span>
         </button>
         {errors.photo && <p className="field-error">{errors.photo}</p>}
+        <p className="muted" role="note" style={{ margin: 0, fontSize: '0.9rem' }}>
+          <strong>{fr.emergency.title}</strong> {fr.emergency.text}
+        </p>
       </div>
     )
   }
@@ -336,7 +339,8 @@ export default function NewReport() {
         <legend className="field-label" style={{ marginBottom: 8 }}>
           {t.categoryLabel}
         </legend>
-        <div className="chips">
+        {/* Retour à la ligne : avec 7 catégories, un défilement horizontal en cacherait la moitié. */}
+        <div className="chips" style={{ flexWrap: 'wrap' }}>
           {config?.categories.map((c) => (
             <button
               key={c.key}
@@ -350,6 +354,16 @@ export default function NewReport() {
           ))}
         </div>
         {errors.category && <p className="field-error">{errors.category}</p>}
+        {category === 'hors_mairie' && (
+          <p
+            className="alert"
+            role="note"
+            style={{ marginTop: 10, fontWeight: 400, background: 'var(--progress-bg)', color: 'var(--progress-text)' }}
+          >
+            <strong style={{ display: 'block' }}>{fr.outsideMairie.title}</strong>
+            {fr.outsideMairie.text}
+          </p>
+        )}
       </fieldset>
 
       <Field

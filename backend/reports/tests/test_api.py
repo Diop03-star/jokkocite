@@ -12,6 +12,7 @@ from django.test import override_settings
 from PIL import Image
 from rest_framework.test import APITestCase
 
+from reports.management.commands.seed import CATEGORIES, SERVICES
 from accounts.models import User
 from reports.models import Report, ReportEvent
 
@@ -189,5 +190,5 @@ class ReportApiTests(APITestCase):
         self.client.force_authenticate(None)
         response = self.client.get("/api/config")
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(len(response.data["categories"]), 3)
+        self.assertEqual(len(response.data["categories"]), len(CATEGORIES))
         self.assertEqual(len(response.data["neighborhoods"]), 12)

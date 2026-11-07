@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../../api/client'
+import { useConfig } from '../../api/useConfig'
 import { useAuth } from '../../auth/AuthContext'
 import { PublicStatusBadge } from '../../components/Badges'
 import CitizenHeader from '../../components/CitizenHeader'
@@ -12,11 +13,13 @@ import StatusMarker from '../../components/map/StatusMarker'
 import { fr } from '../../i18n/fr'
 import { formatRelativeDate } from '../../utils/format'
 
-const FILTERS = ['all', 'proprete', 'eclairage', 'voie']
-
 /** Carte publique : tous les signalements, sans aucune donnée personnelle. */
 export default function PublicMap() {
   const { user } = useAuth()
+  const { config } = useConfig()
+  const filters = [{ key: 'all', label: fr.categories.all }].concat(
+    (config?.categories || []).map((c) => ({ key: c.key, label: c.short_label || c.label })),
+  )
   const [filter, setFilter] = useState('all')
   const [reports, setReports] = useState(null)
   const [error, setError] = useState(null)
@@ -42,9 +45,9 @@ export default function PublicMap() {
     <div style={{ flex: 1, display: 'flex', flexDirection: 'column', background: 'var(--surface)', minHeight: '100dvh' }}>
       <CitizenHeader />
       <div className="chips" style={{ padding: '0 20px 16px' }} role="group" aria-label="Filtrer par catégorie">
-        {FILTERS.map((key) => (
+        {filters.map(({ key, label }) => (
           <button key={key} type="button" className="chip" aria-pressed={filter === key} onClick={() => setFilter(key)}>
-            {fr.categories[key]}
+            {label}
           </button>
         ))}
       </div>

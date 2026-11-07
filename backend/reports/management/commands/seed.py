@@ -33,7 +33,14 @@ NEIGHBORHOODS = [
     ("Parcelles Assainies", 14.7600, -17.4400),
 ]
 
-SERVICES = ["Service propreté", "Service éclairage", "Service voirie"]
+SERVICES = [
+    "Service propreté",
+    "Service éclairage",
+    "Service voirie",
+    "Service assainissement",
+    "Service équipements",
+    "Accueil et orientation",
+]
 
 CATEGORIES = [
     {
@@ -47,7 +54,7 @@ CATEGORIES = [
     },
     {
         "key": "eclairage",
-        "label": "Éclairage et équipements publics",
+        "label": "Éclairage public",
         "short_label": "Éclairage",
         "service": "Service éclairage",
         "base_priority": 2,
@@ -62,6 +69,44 @@ CATEGORIES = [
         "base_priority": 1,
         "urgent_keywords": "",
         "sla_hours": 72,
+    },
+    {
+        "key": "inondation",
+        "label": "Inondations et eaux stagnantes",
+        "short_label": "Inondation",
+        "service": "Service assainissement",
+        "base_priority": 2,
+        "urgent_keywords": "maison, école, enfant, bloqué, monte, moustique",
+        "sla_hours": 48,
+    },
+    {
+        "key": "chaussee",
+        "label": "Chaussée et trottoirs abîmés (nids-de-poule, regards ouverts)",
+        "short_label": "Chaussée",
+        "service": "Service voirie",
+        "base_priority": 1,
+        "urgent_keywords": "regard, profond, accident, enfant, danger",
+        "sla_hours": 120,
+    },
+    {
+        "key": "equipements",
+        "label": "Équipements publics (écoles, marchés, terrains, bancs)",
+        "short_label": "Équipements",
+        "service": "Service équipements",
+        "base_priority": 1,
+        "urgent_keywords": "danger, effondr, fissur, enfant",
+        "sla_hours": 120,
+    },
+    {
+        # Ce que la mairie ne gère pas (eau, électricité, téléphone) : on oriente l'habitant
+        # vers le bon organisme, et la mairie garde une trace des problèmes de sa commune.
+        "key": "hors_mairie",
+        "label": "Hors mairie : eau, électricité, téléphone",
+        "short_label": "Hors mairie",
+        "service": "Accueil et orientation",
+        "base_priority": 1,
+        "urgent_keywords": "fils, danger, inond",
+        "sla_hours": 168,
     },
 ]
 

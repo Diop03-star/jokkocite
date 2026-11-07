@@ -10,6 +10,7 @@ from django.db import IntegrityError
 from django.test import TestCase, override_settings
 from django.utils import timezone
 
+from reports.management.commands.seed import CATEGORIES, SERVICES
 from accounts.models import User
 from communes.models import Category
 from reports.models import Confirmation, Report, ReportEvent
@@ -108,7 +109,7 @@ class SeedTests(TestCase):
     def test_seed_is_idempotent(self):
         call_command("seed", stdout=StringIO())
         call_command("seed", stdout=StringIO())
-        self.assertEqual(Category.objects.count(), 3)
+        self.assertEqual(Category.objects.count(), len(CATEGORIES))
 
     def test_seed_repairs_empty_demo_password(self):
         call_command("seed", stdout=StringIO())

@@ -8,6 +8,7 @@ from django.test import override_settings
 from django.utils import timezone
 from rest_framework.test import APITestCase
 
+from reports.management.commands.seed import CATEGORIES, SERVICES
 from accounts.models import User
 from communes.models import Category, Service
 from reports.models import Report, ReportEvent
@@ -183,7 +184,7 @@ class AgentApiTests(APITestCase):
 
     def test_options(self):
         data = self.client.get("/api/agent/options").data
-        self.assertEqual(len(data["services"]), 3)
+        self.assertEqual(len(data["services"]), len(SERVICES))
         self.assertEqual(len(data["agents"]), 3)  # 2 agents + 1 admin
         self.assertEqual(len(data["statuses"]), 4)
 

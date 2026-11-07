@@ -18,11 +18,21 @@ export const fr = {
     dashboard: 'Tableau de bord',
   },
 
+  // Les libellés des catégories viennent de l'API (table configurée par la mairie).
   categories: {
     all: 'Tous',
-    proprete: 'Propreté',
-    eclairage: 'Éclairage',
-    voie: 'Voie',
+  },
+
+  // La mairie ne gère pas les urgences : on renvoie vers les bons numéros.
+  emergency: {
+    title: 'Danger immédiat ?',
+    text: 'Appelez directement : police 17 · pompiers 18 · SAMU 1515.',
+  },
+
+  // Catégorie « Hors mairie » : la mairie enregistre et oriente vers le bon organisme.
+  outsideMairie: {
+    title: 'Ce problème dépend d’un autre organisme',
+    text: 'Eau : SEN’EAU. Électricité : Senelec. Égouts : ONAS. Contactez-les aussi directement : votre signalement aide la mairie à suivre les problèmes de la commune.',
   },
 
   // Statuts internes (agent)
