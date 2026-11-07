@@ -32,7 +32,7 @@
 
 ### 3 · La solution (35 s)
 
-> « J'ai créé **JokkoCité**. *Jokko*, c'est « relier » en wolof. L'habitant prend une photo, sa position GPS est ajoutée, il envoie : **trente secondes**. Le signalement arrive directement **au bon service** de la mairie. L'agent le traite, et il **ne peut pas le clôturer sans photo de preuve**. L'habitant reçoit alors l'**avant / après**, et c'est lui qui valide. Un message WhatsApp se perd. **Un dossier JokkoCité a un responsable, une date et une preuve.** »
+> « J'ai créé **JokkoCité**. *Jokko*, c'est « relier » en wolof. L'habitant prend une photo, sa position GPS est ajoutée, il envoie : **trente secondes**. Le signalement arrive directement **à la bonne structure** : la SONAGED pour les ordures, l'ONAS pour les caniveaux, la Ville pour l'éclairage, la commune pour le reste. L'agent le traite, et il **ne peut pas le clôturer sans photo de preuve**. L'habitant reçoit alors l'**avant / après**, et c'est lui qui valide. Un message WhatsApp se perd. **Un dossier JokkoCité a un responsable, une date et une preuve.** »
 
 ### 4 · Ce qui la rend unique (25 s)
 

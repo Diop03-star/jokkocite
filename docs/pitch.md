@@ -49,7 +49,9 @@
 > - les demandes **se perdent** ;
 > - **aucun responsable** n'est identifié ;
 > - l'habitant **n'a jamais de réponse**, alors il arrête de signaler ;
-> - et la mairie **n'a pas de chiffres** pour savoir où agir.
+> - et la Ville **n'a pas de chiffres** pour savoir où agir.
+>
+> Et c'est normal que l'habitant soit perdu : **chaque problème dépend d'une structure différente**. L'éclairage, c'est la Ville de Dakar. Les ordures, la SONAGED. Les caniveaux, l'ONAS. Le reste, la commune.
 >
 > Dans mon enquête, **9 habitants sur 10** ont vu un problème près de chez eux, mais **7 sur 10 ne l'ont jamais signalé**, le plus souvent parce qu'ils ne savent pas à qui s'adresser. Et quand ils signalent, **4 fois sur 6 le problème est toujours là**. »
 >
@@ -57,7 +59,7 @@
 
 ### 3 · La solution (25 s)
 
-> « JokkoCité, *jokko* comme « relier » en wolof, relie les habitants, les agents de terrain et la mairie dans un seul circuit : **signaler, orienter, traiter, suivre**. Un message WhatsApp se perd. Un **dossier JokkoCité** a un responsable, un statut, une date et une preuve. Je vous montre. »
+> « JokkoCité, *jokko* comme « relier » en wolof, relie les habitants, les agents de terrain et les structures responsables (Ville de Dakar, communes, SONAGED, ONAS) dans un seul circuit : **signaler, orienter, traiter, suivre**. Un message WhatsApp se perd. Un **dossier JokkoCité** a un responsable, un statut, une date et une preuve. Je vous montre. »
 
 ### 4 · La démo (2 min 30)
 Suivre la **version courte** de [scenario-demo.md](scenario-demo.md), section 5. Garder une phrase par étape, toujours la même structure : **ce qu'on voit → qui gagne du temps**.
@@ -77,11 +79,11 @@ Suivre la **version courte** de [scenario-demo.md](scenario-demo.md), section 5.
 
 > « Pour l'habitant : **trente secondes** pour signaler, et une réponse au bout.
 > Pour l'agent : des dossiers clairs, avec photo, position et priorité, sans doublons.
-> Pour la mairie : des chiffres pour décider, et la confiance des habitants.
+> Pour la Ville et les communes : des chiffres pour décider, et la confiance des habitants.
 >
-> Dans mon enquête, **2 habitants sur 3** ne savent pas quel service répare un lampadaire ou libère un trottoir. Avec JokkoCité, ils n'ont plus besoin de le savoir : le signalement arrive au bon service.
+> Dans mon enquête, **2 habitants sur 3** ne savent pas quel service répare un lampadaire ou libère un trottoir. Avec JokkoCité, ils n'ont plus besoin de le savoir : le signalement arrive directement à la bonne structure, et l'habitant voit « Transmis à : SONAGED ».
 >
-> Et une idée venue des habitants eux-mêmes : pour un petit problème de propreté, ils peuvent cliquer sur **« Je m'en occupe »**, agir, et envoyer une photo de preuve dans les 48 heures, sans jamais bloquer la mairie. **C'est le Set Setal, en numérique.** »
+> Et une idée venue des habitants eux-mêmes : pour un petit problème de propreté, ils peuvent cliquer sur **« Je m'en occupe »**, agir, et envoyer une photo de preuve dans les 48 heures, sans jamais bloquer la SONAGED. **C'est le Set Setal, en numérique.** »
 >
 > *Provisoire : 21 réponses au 25 octobre (14 sur 21). À revérifier à 30 réponses.*
 
@@ -104,7 +106,7 @@ Laisser le **QR code** affiché pendant les questions (voir section 4).
 1. **Titre** : logo JokkoCité, slogan, ton nom, « Cohorte IA · Ville de Dakar ».
 2. **L'accroche** : une seule grande photo d'un vrai problème à Dakar (prise par toi).
 3. **Le problème** : les logos ou icônes WhatsApp, téléphone, Facebook → une flèche → « ? ». Un chiffre de l'enquête : « 7 habitants sur 10 n'ont jamais signalé ».
-4. **La solution** : 4 icônes : signaler → orienter → traiter → suivre. Les trois gagnants : habitant, agent, mairie.
+4. **La solution** : 4 icônes : signaler → orienter → traiter → suivre. Les trois gagnants : habitant, agent, Ville. Sous les icônes : éclairage → Ville de Dakar, ordures → SONAGED, caniveaux → ONAS, le reste → commune.
 5. **Démo** : écran noir avec « Démo en direct » (et la vidéo de secours prête).
 6. **L'IA, utile et sous contrôle** : photo + texte → résumé, risque, catégorie. « L'IA suggère, l'agent décide. Repli automatique si l'IA est indisponible. »
 7. **L'impact et la suite** : 3 chiffres de l'enquête (9 sur 10 ont vu un problème, 4 signalements sur 6 restés sans solution, 2 sur 3 ne savent pas quel service appeler), puis pilote 3 mois, wolof, WhatsApp.
@@ -163,12 +165,15 @@ Le questionnaire réellement diffusé est [questionnaire-enquete.md](questionnai
 ## 6. Les questions du jury et tes réponses
 
 **« Pourquoi pas simplement un groupe WhatsApp ? »**
-> Un message WhatsApp n'a ni responsable, ni statut, ni preuve. Il se noie sous les autres. Dans JokkoCité, chaque signalement devient un dossier suivi, et la mairie obtient des chiffres. WhatsApp pourra devenir une **porte d'entrée** vers JokkoCité, pas un remplaçant.
+> Un message WhatsApp n'a ni responsable, ni statut, ni preuve. Il se noie sous les autres. Dans JokkoCité, chaque signalement devient un dossier suivi, et la Ville obtient des chiffres. WhatsApp pourra devenir une **porte d'entrée** vers JokkoCité, pas un remplaçant.
 
 **« Et ceux qui n'ont pas de smartphone ou ne savent pas lire ? »**
 > C'est la prochaine étape : le signalement **vocal en wolof** et l'entrée par WhatsApp. Un délégué de quartier ou un relais communautaire peut aussi signaler pour d'autres.
 
-**« Et si la mairie ne traite pas les signalements ? »**
+**« Qui traite quoi ? La mairie ne s'occupe pas de tout. »**
+> Exactement, et c'est pour ça que JokkoCité existe. Un directeur de la Ville me l'a confirmé : la Ville de Dakar ne traite que l'éclairage. La propreté, c'est la SONAGED ; l'assainissement, l'ONAS ; le reste, la commune. JokkoCité envoie chaque dossier à la bonne structure grâce à une table d'orientation qu'on configure avec elles, sans toucher au code. Ensuite, chaque structure garde son organisation et affecte ses propres agents.
+
+**« Et si la structure responsable ne traite pas les signalements ? »**
 > C'est justement ce que JokkoCité rend visible : les dossiers en retard apparaissent en rouge sur le tableau de bord du responsable, et l'habitant voit l'avancement. La transparence crée la responsabilité.
 
 **« Comment éviter les faux signalements ou les abus ? »**
@@ -178,19 +183,19 @@ Le questionnaire réellement diffusé est [questionnaire-enquete.md](questionnai
 > Elle analyse la photo et la description : catégorie, titre, résumé pour l'agent, risque pour les passants. L'agent comprend le dossier sans rappeler l'habitant. Mais elle **suggère seulement** : la priorité vient de règles lisibles, et si l'IA tombe, l'application continue avec des mots-clés.
 
 **« Et les données personnelles ? »**
-> La carte publique n'affiche aucun nom ni téléphone. Seule l'équipe municipale autorisée voit le numéro. Aucune donnée personnelle n'est envoyée à l'IA, et la mairie pourra héberger son propre modèle. Pour un déploiement réel, on suivra les règles de la CDP (Commission de protection des données personnelles).
+> La carte publique n'affiche aucun nom ni téléphone. Seule l'équipe municipale autorisée voit le numéro. Aucune donnée personnelle n'est envoyée à l'IA, et la Ville pourra héberger son propre modèle. Pour un déploiement réel, on suivra les règles de la CDP (Commission de protection des données personnelles).
 
 **« Ça existe déjà ailleurs, non ? »**
 > Oui, des outils comme FixMyStreet existent en Europe, et c'est la preuve que le besoin est réel. JokkoCité est pensé pour Dakar : repère textuel quand il n'y a pas d'adresse, photo compressée pour les connexions faibles, wolof, confirmations entre voisins.
 
 **« Qui paie, et combien ça coûte ? »**
-> La mairie, comme pour un service municipal. Le prototype tourne aujourd'hui sur des offres gratuites. *(Chiffre le coût d'un vrai déploiement avant le 8 : serveur, stockage des photos, SMS.)*
+> La Ville de Dakar, qui porte la plateforme pour toutes les structures (communes, SONAGED, ONAS), comme un service public. Le prototype tourne aujourd'hui sur des offres gratuites. *(Chiffre le coût d'un vrai déploiement avant le 8 : serveur, stockage des photos, SMS.)*
 
 **« As-tu testé avec de vrais habitants ? »**
 > J'ai interrogé **21 habitants** (à mettre à jour), surtout à Kounoune, Bambilor et dans quelques quartiers de Dakar. Ce qu'ils m'ont dit : la plupart ne signalent pas parce qu'ils ne savent pas à qui s'adresser, et ce qui compte le plus pour eux, c'est que leur nom ne soit jamais affiché, puis de suivre leur signalement. C'est pour ça que la carte publique est anonyme et que chaque dossier a un statut. *(Si tu as fait tester l'application à quelques habitants, ajoute combien et ce qu'ils ont remarqué.)*
 
 **« Et si un habitant clique sur “Je m'en occupe” et ne fait rien ? »**
-> Rien n'est perdu : sa prise en charge ne bloque jamais la mairie, elle expire seule au bout de 48 heures, et le dossier n'est jamais réglé sans photo de preuve. L'auteur du signalement peut aussi le rouvrir. Et c'est réservé à la propreté : jamais l'éclairage ni l'électricité.
+> Rien n'est perdu : sa prise en charge ne bloque jamais la SONAGED, elle expire seule au bout de 48 heures, et le dossier n'est jamais réglé sans photo de preuve. L'auteur du signalement peut aussi le rouvrir. Et c'est réservé à la propreté : jamais l'éclairage ni l'électricité.
 
 **« Que ferais-tu avec le prix ? »**
 > Un pilote de trois mois dans une commune : formation des agents, hébergement, SMS réels, et la mesure du délai de traitement avant et après.

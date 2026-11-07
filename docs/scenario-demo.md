@@ -65,7 +65,7 @@
 > **Si le badge affiche « Mots-clés »** : cliquer sur **« Réanalyser avec l'IA »** en direct. C'est une bonne occasion de montrer que l'IA est réelle.
 
 ### Étape 4 · Affecter, traiter, prouver (45 s), sur l'ordinateur
-1. **Affecter à** : *Service propreté*. **Statut** : *En cours*. Note publique : *« Équipe passée ce matin »*. Cliquer sur **Enregistrer**.
+1. **Affecter à** : *SONAGED*. **Statut** : *En cours*. Note publique : *« Équipe passée ce matin »*. Cliquer sur **Enregistrer**.
 2. Choisir **Réglé** : le bouton se grise avec le message **« ajoutez une photo de preuve »**.
 
 > « Impossible de clôturer sans preuve : fini les dossiers fermés sur le papier. »
