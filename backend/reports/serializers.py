@@ -176,14 +176,27 @@ class PublicReportSerializer(serializers.ModelSerializer):
             "confirmed_by_me",
             "is_mine",
             "claimed",
+            "claim",
+            "citizen_action_allowed",
             "resolved_by_citizen",
             "created_at",
         ]
 
     claimed = serializers.SerializerMethodField()
+    claim = serializers.SerializerMethodField()
+    citizen_action_allowed = serializers.BooleanField(read_only=True)
 
     def get_claimed(self, report):
         return report.active_claimer_id() is not None
+
+    def get_claim(self, report):
+        """« Je m'en occupe » en cours, affiché sur la carte : l'échéance, jamais le nom de l'habitant."""
+        claimer = report.active_claimer_id()
+        if not claimer:
+            return None
+        user = getattr(self.context.get("request"), "user", None)
+        by_me = bool(user and user.is_authenticated and user.pk == claimer)
+        return {"until": report.claimed_until, "by_me": by_me}
 
     def get_confirmed_by_me(self, report):
         return report.pk in self.context.get("confirmed_ids", set())

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { api } from '../../api/client'
 import { useConfig } from '../../api/useConfig'
 import { useAuth } from '../../auth/AuthContext'
@@ -12,6 +12,83 @@ import Legend from '../../components/map/Legend'
 import StatusMarker from '../../components/map/StatusMarker'
 import { fr } from '../../i18n/fr'
 import { formatRelativeDate } from '../../utils/format'
+
+function formatDeadline(iso) {
+  return new Date(iso).toLocaleString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })
+}
+
+/**
+ * « Je m'en occupe » directement depuis la carte : qui s'en occupe (sans nom) et jusqu'à quand,
+ * ou le bouton pour prendre en charge un petit problème de propreté pendant 48 h.
+ * La photo de preuve s'envoie depuis la fiche du dossier.
+ */
+function MapClaim({ report, onChange }) {
+  const { user } = useAuth()
+  const location = useLocation()
+  const [pending, setPending] = useState(false)
+  const [error, setError] = useState(null)
+  const [notice, setNotice] = useState(null)
+
+  if (report.status === 'resolved') return null
+
+  if (report.claim) {
+    return (
+      <div style={{ display: 'grid', gap: 8, paddingTop: 8, borderTop: '1px solid var(--border)' }}>
+        <p style={{ margin: 0, fontWeight: 700 }}>
+          {report.claim.by_me ? fr.map.claimedByMe(formatDeadline(report.claim.until)) : fr.map.claimedUntil(formatDeadline(report.claim.until))}
+        </p>
+        {notice && (
+          <p className="alert alert-success" role="status">
+            {notice}
+          </p>
+        )}
+        {report.claim.by_me && (
+          <Link to={`/signalements/${report.id}`} className="btn btn-primary btn-block">
+            {fr.map.sendProof}
+          </Link>
+        )}
+      </div>
+    )
+  }
+
+  // Seulement les petits problèmes sans danger (propreté), et pas pour les comptes de la mairie.
+  if (!report.citizen_action_allowed || (user && user.role !== 'citizen')) return null
+
+  async function claim() {
+    setPending(true)
+    setError(null)
+    try {
+      onChange(await api.claim(report.id))
+      setNotice(fr.map.claimed)
+    } catch (err) {
+      setError(err)
+    } finally {
+      setPending(false)
+    }
+  }
+
+  return (
+    <div style={{ display: 'grid', gap: 8, paddingTop: 8, borderTop: '1px solid var(--border)' }}>
+      <p className="muted" style={{ margin: 0, fontSize: '0.9rem' }}>
+        {fr.map.claimHint}
+      </p>
+      {user ? (
+        <button type="button" className="btn btn-outline btn-block" disabled={pending} onClick={claim}>
+          {fr.map.claim}
+        </button>
+      ) : (
+        <Link to="/connexion" state={{ from: location.pathname }} className="btn btn-outline btn-block">
+          {fr.map.loginToClaim}
+        </Link>
+      )}
+      {error && (
+        <p className="alert alert-error" role="alert">
+          {error.message}
+        </p>
+      )}
+    </div>
+  )
+}
 
 /** Carte publique : tous les signalements, sans aucune donnée personnelle. */
 export default function PublicMap() {
@@ -37,6 +114,14 @@ export default function PublicMap() {
   const points = useMemo(() => (reports || []).map((r) => [r.latitude, r.longitude]), [reports])
   const selected = visible.find((r) => r.id === selectedId) ?? null
 
+  // Touche Échap : fermer la fiche et revenir à la carte.
+  useEffect(() => {
+    if (!selectedId) return
+    const onKey = (event) => event.key === 'Escape' && setSelectedId(null)
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [selectedId])
+
   function updateReport(updated) {
     setReports((list) => list.map((r) => (r.id === updated.id ? { ...r, ...updated } : r)))
   }
@@ -53,7 +138,7 @@ export default function PublicMap() {
       </div>
 
       <section className="map-wrap" aria-label="Carte des signalements">
-        <BaseMap points={points}>
+        <BaseMap points={points} onMapClick={() => setSelectedId(null)}>
           {visible.map((report) => (
             <StatusMarker
               key={report.id}
@@ -78,7 +163,12 @@ export default function PublicMap() {
             <article className="card" style={{ display: 'grid', gap: 8 }} aria-label={selected.title}>
               <div className="report-card-head">
                 <span className="eyebrow">{selected.category.short_label}</span>
-                <PublicStatusBadge status={selected.status} />
+                <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <PublicStatusBadge status={selected.status} />
+                  <button type="button" className="sheet-close" aria-label={fr.map.close} onClick={() => setSelectedId(null)}>
+                    ×
+                  </button>
+                </span>
               </div>
               <h2 style={{ fontSize: '1.25rem' }}>{selected.title}</h2>
               <p className="muted" style={{ margin: 0 }}>
@@ -100,6 +190,7 @@ export default function PublicMap() {
                   {fr.map.seeReport}
                 </Link>
               </div>
+              <MapClaim key={selected.id} report={selected} onChange={updateReport} />
             </article>
           )}
 

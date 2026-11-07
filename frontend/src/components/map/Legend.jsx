@@ -7,6 +7,7 @@ export default function Legend({ showOverdue = false }) {
       <span style={{ color: 'var(--pending-text)' }}>! {fr.publicStatus.pending}</span>
       <span style={{ color: 'var(--progress-text)' }}>… {fr.publicStatus.progress}</span>
       <span style={{ color: 'var(--resolved-text)' }}>✓ {fr.publicStatus.resolved}</span>
+      <span>🤝 {fr.map.claimedShort}</span>
       {showOverdue && <span>◯ {fr.map.overdueRing}</span>}
     </div>
   )

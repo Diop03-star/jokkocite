@@ -12,22 +12,28 @@ const SYMBOLS = { pending: '!', progress: '…', resolved: '✓' }
  */
 export default function StatusMarker({ report, selected = false, overdue = false, onSelect }) {
   const status = toPublicStatus(report.status)
+  // 🤝 Un habitant s'en occupe (« Je m'en occupe », 48 h) : petit badge sur la pastille.
+  // Carte publique : `claim` (à jour après un clic) ; carte agent : `citizen_claim`.
+  const claimed =
+    status !== 'resolved' && Boolean(report.claim !== undefined ? report.claim : report.citizen_claim || report.claimed)
   const icon = useMemo(
     () =>
       L.divIcon({
         className: '',
-        html: `<span class="pin pin-${status}${overdue ? ' pin-overdue' : ''}${selected ? ' pin-selected' : ''}">${SYMBOLS[status]}</span>`,
+        html: `<span class="pin pin-${status}${overdue ? ' pin-overdue' : ''}${selected ? ' pin-selected' : ''}">${SYMBOLS[status]}${
+          claimed ? '<span class="pin-claim" aria-hidden="true">🤝</span>' : ''
+        }</span>`,
         iconSize: [36, 36],
         iconAnchor: [18, 18],
       }),
-    [status, overdue, selected],
+    [status, overdue, selected, claimed],
   )
 
   return (
     <Marker
       position={[report.latitude, report.longitude]}
       icon={icon}
-      title={`${report.title} · ${fr.publicStatus[status]}${overdue ? ` · ${fr.agent.overdue}` : ''}`}
+      title={`${report.title} · ${fr.publicStatus[status]}${claimed ? ` · ${fr.map.claimedShort}` : ''}${overdue ? ` · ${fr.agent.overdue}` : ''}`}
       alt={report.title}
       keyboard
       zIndexOffset={selected ? 1000 : 0}

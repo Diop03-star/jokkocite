@@ -77,6 +77,27 @@ class CitizenActionTests(APITestCase):
         self.assertEqual(report.claimed_by, self.neighbor)
         self.assertTrue(report.events.filter(type=ReportEvent.Type.CITIZEN_CLAIMED).exists())
 
+    def test_public_map_shows_claim_without_name(self):
+        claimed = self.make_report()
+        free = self.make_report(title="Autre dépôt")
+        lighting = self.make_report(category=self.lighting, title="Lampadaire")
+        self.claim(claimed, self.neighbor)
+
+        self.client.force_authenticate(None)
+        rows = {r["id"]: r for r in self.client.get("/api/public/reports").data}
+        self.assertTrue(rows[claimed.pk]["claimed"])
+        self.assertIsNotNone(rows[claimed.pk]["claim"]["until"])
+        self.assertFalse(rows[claimed.pk]["claim"]["by_me"])
+        self.assertNotIn(self.neighbor.full_name, str(rows[claimed.pk]))
+        # Bouton « Je m'en occupe » sur la carte : seulement pour la propreté.
+        self.assertIsNone(rows[free.pk]["claim"])
+        self.assertTrue(rows[free.pk]["citizen_action_allowed"])
+        self.assertFalse(rows[lighting.pk]["citizen_action_allowed"])
+
+        self.client.force_authenticate(self.neighbor)
+        rows = {r["id"]: r for r in self.client.get("/api/public/reports").data}
+        self.assertTrue(rows[claimed.pk]["claim"]["by_me"])
+
     def test_claim_refused_for_lighting(self):
         report = self.make_report(category=self.lighting)
         response = self.claim(report, self.neighbor)

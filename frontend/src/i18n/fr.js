@@ -278,6 +278,14 @@ export const fr = {
     close: 'Fermer',
     overdueRing: 'Anneau rouge : en retard',
     yourReport: 'Votre signalement',
+    claimedShort: 'Un habitant s’en occupe',
+    claimedUntil: (until) => `🤝 Un habitant s’en occupe jusqu’au ${until}.`,
+    claimedByMe: (until) => `🤝 Vous vous en occupez jusqu’au ${until}.`,
+    sendProof: 'Envoyer la photo du résultat',
+    claimHint: 'Petit problème de propreté : vous pouvez le régler avec vos voisins.',
+    claim: '🤝 Je m’en occupe (48 h)',
+    loginToClaim: '🤝 Se connecter pour s’en occuper',
+    claimed: 'Merci ! Vous avez 48 h : ouvrez le dossier pour envoyer la photo du résultat.',
   },
 
   detail: {

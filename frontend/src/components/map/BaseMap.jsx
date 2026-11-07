@@ -1,13 +1,14 @@
 import 'leaflet/dist/leaflet.css'
 import { useEffect } from 'react'
-import { MapContainer, TileLayer, useMap } from 'react-leaflet'
+import { MapContainer, TileLayer, useMap, useMapEvents } from 'react-leaflet'
 import { DAKAR } from '../../utils/geo'
 
 /**
  * Carte OpenStreetMap (gratuite, sans clé).
  * `points` : positions [lat, lng] à faire tenir à l'écran au premier affichage.
+ * `onMapClick` : appelé quand on touche la carte ailleurs que sur une pastille (ex. fermer la fiche).
  */
-export default function BaseMap({ points = [], children, zoom = 14, className = '', style, ...props }) {
+export default function BaseMap({ points = [], children, zoom = 14, className = '', style, onMapClick, ...props }) {
   // Le cadre est positionné ; la carte le remplit (Leaflet impose `position: relative` à son conteneur).
   return (
     <div className={`base-map ${className}`} style={style}>
@@ -18,6 +19,7 @@ export default function BaseMap({ points = [], children, zoom = 14, className = 
           maxZoom={19}
         />
         <FitPoints points={points} />
+        {onMapClick && <MapClick onClick={onMapClick} />}
         {children}
       </MapContainer>
     </div>
@@ -42,5 +44,11 @@ function FitPoints({ points }) {
     // Volontairement une seule fois : on ne recadre pas à chaque filtre ou clic.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, map])
+  return null
+}
+
+/** Un toucher sur le fond de carte (les pastilles, elles, ne remontent pas jusqu'ici). */
+function MapClick({ onClick }) {
+  useMapEvents({ click: onClick })
   return null
 }
